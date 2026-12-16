@@ -13,7 +13,7 @@ GITHUB_ENVIRONMENT="${GITHUB_ENVIRONMENT:-production}"
 DEPLOY_ROLE="$PROJECT-github-deploy"   # must start with "360human-" (deploy role limit)
 OIDC_ARN="arn:aws:iam::$ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
 aws_ iam get-open-id-connect-provider --open-id-connect-provider-arn "$OIDC_ARN" >/dev/null 2>&1 \
-  || die "OIDC provider token.actions.githubusercontent.com not found in the account"
+  || log "WARNING: cannot read OIDC provider token.actions.githubusercontent.com (missing, or no iam:GetOpenIDConnectProvider). Create it in IAM > Identity providers if GitHub sign-in fails."
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cat > "$TMP/trust.json" <<JSON

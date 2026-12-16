@@ -37,7 +37,9 @@ if [[ -n "$EXISTING" ]]; then
   state_set INSTANCE_ID "$EXISTING"; exit 0
 fi
 
-AMI="$(aws_ ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 --query Parameter.Value --output text)"
+AMI="$(aws_ ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 --query Parameter.Value --output text 2>/dev/null)" || \
+  AMI="$(aws_ ec2 describe-images --owners amazon --filters 'Name=name,Values=al2023-ami-2023.*-kernel-*-arm64' 'Name=state,Values=available' --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)"  # fallback without ssm:GetParameter
+[[ -n "$AMI" && "$AMI" != None ]] || die "no Amazon Linux 2023 arm64 image found"
 log "AMI $AMI, type $INSTANCE_TYPE, address $SITE_ADDRESS"
 
 UD="$STATE_DIR/user-data.sh"
