@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Human360.Mobile.Controls"
+             xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
+             x:Class="Human360.Mobile.Pages.AddMeasurementPage"
+             x:DataType="vm:AddMeasurementViewModel"
+             Title="Ölçüm ekle"
+             BackgroundColor="{StaticResource Surface}">
+
+    <Grid RowDefinitions="*,Auto">
+
+        <!-- Kaydedildi (design 10): replaces the form after a successful save. -->
+        <ScrollView Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsSaved}">
+            <VerticalStackLayout Padding="20,24,20,16" Spacing="12">
+                <Label x:Name="SavedHeading" Text="Kaydedildi" Style="{StaticResource TitleLabel}" SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="Ölçüm hazır. Elinize sağlık." Style="{StaticResource BodyLabel}" />
+                <ContentView BindingContext="{Binding Saved}">
+                <Border Style="{StaticResource Card}" x:DataType="vm:SavedResult"
+                        SemanticProperties.Description="{Binding AccessibleDescription}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{Binding TypeName}" Style="{StaticResource SectionLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                        <Label Text="{Binding WhenText}" Style="{StaticResource CaptionLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                        <HorizontalStackLayout Spacing="8" AutomationProperties.IsInAccessibleTree="False">
+                            <Label Text="{Binding ValueText}" Style="{StaticResource ReadingLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                            <Label Text="{Binding Unit}" Style="{StaticResource UnitLabel}" VerticalOptions="End" AutomationProperties.IsInAccessibleTree="False" />
+                        </HorizontalStackLayout>
+                        <Border Style="{StaticResource InRangeChip}" HorizontalOptions="Start" IsVisible="{Binding IsInRange}" AutomationProperties.IsInAccessibleTree="False">
+                            <Label Text="{Binding FlagText, StringFormat='✓ {0}'}" Style="{StaticResource ChipLabelInRange}" AutomationProperties.IsInAccessibleTree="False" />
+                        </Border>
+                        <Border Style="{StaticResource OutOfRangeChip}" HorizontalOptions="Start" IsVisible="{Binding IsOutOfRange}" AutomationProperties.IsInAccessibleTree="False">
+                            <Label Text="{Binding FlagText}" Style="{StaticResource ChipLabelOutOfRange}" AutomationProperties.IsInAccessibleTree="False" />
+                        </Border>
+                        <Label Text="{Binding HealthText}" Style="{StaticResource BodyLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                    </VerticalStackLayout>
+                </Border>
+                </ContentView>
+                <Label Text="{x:Static vm:SavedResult.Disclaimer}" Style="{StaticResource DisclaimerLabel}" />
+                <Button Text="Geçmişi gör" Style="{StaticResource PrimaryButton}" Clicked="OnSeeHistoryClicked" Margin="0,8,0,0" />
+                <Button Text="Bir ölçüm daha ekle" Style="{StaticResource SecondaryButton}" Command="{Binding AddAnotherCommand}" />
+                <Button Text="Ana sayfaya dön" Style="{StaticResource SecondaryButton}" Clicked="OnBackHomeClicked" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Everything above the bottom bar scrolls, including the elder header. -->
+        <ScrollView x:Name="FormScroll" Grid.Row="0" IsVisible="{Binding IsEditing}">
+            <VerticalStackLayout Padding="20,12,20,16" Spacing="10">
+
+                <!-- Elder header -->
+                <Label Text="{Binding ElderName}" Style="{StaticResource ElderNameLabel}" />
+                <Label Text="{Binding ElderAgeText}" Style="{StaticResource CaptionLabel}" />
+
+                <!-- Measurement type: tiles that wrap (2 per row at normal font size) -->
+                <Label x:Name="TypeHeading" Text="Ölçüm türü" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" />
+                <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" BindableLayout.ItemsSource="{Binding TypeChoices}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TypeChoice">
+                            <controls:ChoiceTile FlexLayout.Basis="48%"
+                                                 Margin="0,0,0,8"
+                                                 Text="{Binding Label}"
+                                                 IsSelected="{Binding IsSelected}"
+                                                 Command="{Binding SelectCommand}"
+                                                 CommandParameter="{Binding Info}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+
+                <!-- Value -->
+                <Label x:Name="ValueHeading" Text="{Binding ValueLabel}" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Entry x:Name="ValueEntry"
+                           Text="{Binding ValueText}"
+                           Keyboard="Numeric"
+                           Style="{StaticResource ValueEntry}"
+                           SemanticProperties.Hint="{Binding ValueLabel}" />
+                    <Label Grid.Column="1" Text="{Binding ValueUnit}" Style="{StaticResource UnitLabel}" VerticalOptions="Center" />
+                </Grid>
+                <Label Text="{Binding ValueHint}" Style="{StaticResource CaptionLabel}" />
+                <Label Text="{Binding ValueError}"
+                       IsVisible="{Binding ValueError, Converter={StaticResource HasValue}}"
+                       Style="{StaticResource ErrorLabel}" />
+
+                <!-- Secondary value (blood pressure only) -->
+                <VerticalStackLayout Spacing="10" IsVisible="{Binding ShowSecondary}">
+                    <Label x:Name="SecondaryHeading" Text="{Binding SecondaryLabel}" Style="{StaticResource SectionHeadingLabel}" />
+                    <Entry x:Name="SecondaryEntry"
+                           Text="{Binding SecondaryValueText}"
+                           Keyboard="Numeric"
+                           Style="{StaticResource ValueEntry}"
+                           SemanticProperties.Hint="{Binding SecondaryLabel}" />
+                    <Label Text="{Binding SecondaryHint}" Style="{StaticResource CaptionLabel}" />
+                    <Label Text="{Binding SecondaryValueError}"
+                           IsVisible="{Binding SecondaryValueError, Converter={StaticResource HasValue}}"
+                           Style="{StaticResource ErrorLabel}" />
+                </VerticalStackLayout>
+
+                <!-- Live range warning (the only accent text on this page) -->
+                <Label Text="{Binding RangeWarning}"
+                       IsVisible="{Binding RangeWarning, Converter={StaticResource HasValue}}"
+                       Style="{StaticResource WarningLabel}" />
+
+                <!-- Overall status: three buttons -->
+                <Label x:Name="HealthHeading" Text="Genel durum (isteğe bağlı)" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" />
+                <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" BindableLayout.ItemsSource="{Binding HealthChoices}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HealthChoice">
+                            <controls:ChoiceTile FlexLayout.Basis="31%"
+                                                 Margin="0,0,0,8"
+                                                 Text="{Binding Label}"
+                                                 IsSelected="{Binding IsSelected}"
+                                                 Command="{Binding SelectCommand}"
+                                                 CommandParameter="{Binding Status}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+                <Label Text="{Binding HealthStatusError}"
+                       IsVisible="{Binding HealthStatusError, Converter={StaticResource HasValue}}"
+                       Style="{StaticResource ErrorLabel}" />
+
+                <!-- Note -->
+                <Label x:Name="NoteHeading" Text="Not (isteğe bağlı)" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" />
+                <Editor x:Name="NoteEditor"
+                        Text="{Binding Note}"
+                        Placeholder="Ör. merdiven sonrası"
+                        MaxLength="500"
+                        AutoSize="TextChanges"
+                        MinimumHeightRequest="104"
+                        Style="{StaticResource FieldEditor}"
+                        SemanticProperties.Hint="Not, isteğe bağlı. Örnek: merdiven sonrası" />
+                <Label Text="{Binding NoteRemaining, StringFormat='{0} karakter kaldı'}"
+                       Style="{StaticResource CaptionLabel}"
+                       HorizontalOptions="End" />
+                <Label Text="{Binding NoteError}"
+                       IsVisible="{Binding NoteError, Converter={StaticResource HasValue}}"
+                       Style="{StaticResource ErrorLabel}" />
+
+                <!-- Measured time (default: now) -->
+                <Grid x:Name="TimeHeading" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                    <Label Text="Ölçüm zamanı" Style="{StaticResource SectionHeadingLabel}" VerticalOptions="Center" />
+                    <Switch x:Name="TimeSwitch" Grid.Column="1"
+                            IsToggled="{Binding UseCustomTime}"
+                            SemanticProperties.Description="Ölçüm zamanını elle ayarla" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding UseCustomTime}">
+                    <DatePicker x:Name="TimeDatePicker" Date="{Binding MeasuredAtDate}"
+                                Format="dd.MM.yyyy"
+                                FontSize="17"
+                                TextColor="{StaticResource Ink}"
+                                SemanticProperties.Hint="Ölçüm tarihi" />
+                    <TimePicker Grid.Column="1"
+                                Time="{Binding MeasuredAtTime}"
+                                Format="HH:mm"
+                                FontSize="17"
+                                TextColor="{StaticResource Ink}"
+                                SemanticProperties.Hint="Ölçüm saati" />
+                </Grid>
+                <Label Text="{Binding MeasuredAtError}"
+                       IsVisible="{Binding MeasuredAtError, Converter={StaticResource HasValue}}"
+                       Style="{StaticResource ErrorLabel}" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Compact bottom bar: messages, save and disclaimer, always visible -->
+        <VerticalStackLayout Grid.Row="1" Padding="20,8,20,8" Spacing="6" BackgroundColor="{StaticResource Surface}" IsVisible="{Binding IsEditing}">
+            <!-- Status line: save result or errors. Always in the layout, a polite live region for TalkBack. -->
+            <Label x:Name="StatusLabel"
+                   Text="{Binding StatusMessage}"
+                   controls:LiveRegion.IsPolite="True"
+                   Style="{StaticResource SuccessLabel}"
+                   Margin="0,4,0,0">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label" Binding="{Binding StatusIsError}" Value="True">
+                        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{StaticResource Coral}"
+                                   VerticalOptions="Center" />
+                <Button Grid.Column="1"
+                        Text="{Binding SaveButtonText}"
+                        Command="{Binding SaveCommand}"
+                        Style="{StaticResource PrimaryButton}" />
+            </Grid>
+            <Label Text="{StaticResource DisclaimerText}" Style="{StaticResource DisclaimerLabel}" />
+        </VerticalStackLayout>
+
+    </Grid>
+</ContentPage>

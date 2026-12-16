@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
+             x:Class="Human360.Mobile.Pages.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="Ayarlar"
+             BackgroundColor="{StaticResource Surface}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,16,20,24" Spacing="12">
+            <!-- Hesap: shown while signed in. Çıkış yap asks first (SettingsPage.xaml.cs). -->
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding HasAccount}">
+                <Label Text="Hesap" Style="{StaticResource SectionHeadingLabel}" SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="{Binding AccountText}" Style="{StaticResource BodyLabel}" />
+                <Button Text="Çıkış yap" Style="{StaticResource SecondaryButton}" Clicked="OnSignOutClicked" />
+            </VerticalStackLayout>
+
+            <Label Text="Hakkında" Margin="0,8,0,0" Style="{StaticResource SectionHeadingLabel}" SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="{Binding AboutText}" Style="{StaticResource BodyLabel}" />
+
+            <Label Text="Önemli not" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="Bu bir teşhis değildir." Style="{StaticResource SectionLabel}" />
+            <Label Text="{StaticResource DisclaimerText}" Style="{StaticResource BodyLabel}" />
+
+            <Label Text="Lisanslar" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" SemanticProperties.HeadingLevel="Level1" />
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Licenses}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LicenseItem">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding Title}" Style="{StaticResource SectionLabel}" />
+                                <Label Text="{Binding Description}" Style="{StaticResource CaptionLabel}" />
+                                <Button Text="{Binding ToggleText}"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=ToggleLicenseCommand}"
+                                        CommandParameter="{Binding .}" />
+                                <Label Text="{Binding DisplayText}"
+                                       IsVisible="{Binding IsExpanded}"
+                                       Style="{StaticResource CaptionLabel}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <!-- Developer tool, added in code in Debug builds only: the server address. -->
+            <VerticalStackLayout x:Name="DeveloperSection" Spacing="8" Margin="0,8,0,0" IsVisible="False" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,62 @@
+# Runs on the EC2 instance in /opt/360human. Values come from /opt/360human/.env (written by refresh.sh, mode 600).
+name: human360
+services:
+  api:
+    image: "${IMAGE}"
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_HTTPS_PORT: "443"
+      AllowedHosts: "${ALLOWED_HOSTS}"
+      ConnectionStrings__Human360: ${DB_CONNECTION}
+      ConnectionStrings__Human360Password: ${DB_PASSWORD}
+      Auth__CodePepper: "${AUTH_PEPPER}"
+      # DEMO-ONLY switches: the sign-in code is written to the API log (CloudWatch) because there is no SMS provider
+      # yet. Remove both lines once SMS exists. See docs/deploy/aws.md.
+      Auth__LogCodes: "${ALLOW_LOG_CODES}"
+      Auth__AllowLogCodesInProduction: "${ALLOW_LOG_CODES}"
+      Demo__Seed: "true"
+      # TLS ends at Caddy; trust only the Caddy container (fixed address below) for X-Forwarded-* (D45).
+      Security__RequireHttps: "${REQUIRE_HTTPS}"
+      Security__KnownProxies__0: 172.30.0.2
+    # No published ports: only Caddy can reach the API.
+    expose: ["8080"]
+    networks:
+      edge: { ipv4_address: 172.30.0.3 }
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: /360human/api
+        awslogs-stream: api
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_ADDRESS: "${SITE_ADDRESS}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data        # certificates: keep, or Let's Encrypt rate limits bite after a rebuild
+      - caddy_config:/config
+    networks:
+      edge: { ipv4_address: 172.30.0.2 }
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  edge:
+    ipam:
+      config: [{ subnet: 172.30.0.0/24 }]

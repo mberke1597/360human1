@@ -1,0 +1,108 @@
+# Build and test on every push and pull request (plan 2.16).
+# Job "server": API, core libraries and all tests on Linux, plus a check that the committed
+# wwwroot/js matches the TypeScript sources. Job "android": Release build of the MAUI app,
+# so trimming problems (M.9) show up before anyone installs the APK.
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The solution also contains the MAUI project, which needs the Android workload,
+      # so the test projects are built and run one by one instead of the .sln.
+      - name: Test (server)
+        run: dotnet test tests/Human360.UnitTests --configuration Release
+
+      - name: Test (mobile core)
+        run: dotnet test tests/Human360.Mobile.Core.Tests --configuration Release
+
+      # `dotnet list package --vulnerable` exits 0 even with findings, so the output is checked.
+      # --include-transitive also covers packages pulled in indirectly.
+      - name: NuGet vulnerability scan
+        shell: bash
+        run: |
+          set -o pipefail
+          for project in tests/Human360.UnitTests tests/Human360.Mobile.Core.Tests; do
+            # An unreachable feed prints an error line (and maybe exits 0): that must fail too, not pass silently.
+            dotnet list "$project" package --vulnerable --include-transitive 2>&1 | tee scan.txt
+            if grep -qE "has the following vulnerable packages|(^|[[:space:]])error[[:space:]:]" scan.txt; then
+              echo "::error::Vulnerable packages or a failed scan in $project"
+              exit 1
+            fi
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/Human360.Api/package-lock.json
+
+      - name: Compile TypeScript and check wwwroot/js is up to date
+        working-directory: src/Human360.Api
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+          npm run build:client
+          if [ -n "$(git status --porcelain -- wwwroot/js)" ]; then
+            git status --porcelain -- wwwroot/js
+            echo "::error::wwwroot/js is out of date: run 'npm run build:client' and commit"
+            exit 1
+          fi
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      # ubuntu-latest ships an Android SDK at $ANDROID_HOME. Missing platform packages
+      # are installed by the build itself (InstallAndroidDependencies).
+      # Trim warnings fail the build: reflection-based JSON can break in trimmed Release
+      # builds, which is why the client uses a source-generated context (M.9, D22).
+      # TrimmerSingleWarn=false makes the linker report each warning instead of one summary.
+      - name: Build Android (Release)
+        run: >
+          dotnet build src/Human360.Mobile
+          -c Release -f net10.0-android
+          "-t:InstallAndroidDependencies;Build"
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:AcceptAndroidSDKLicenses=true
+          -p:JavaSdkDirectory="$JAVA_HOME"
+          -p:TrimmerSingleWarn=false
+          -p:EnableTrimAnalyzer=true
+          -warnaserror:IL2026,IL3050

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Human360.Mobile.Controls"
+             xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
+             x:Class="Human360.Mobile.Pages.HistoryPage"
+             x:DataType="vm:HistoryViewModel"
+             Title="Geçmiş"
+             BackgroundColor="{StaticResource Surface}">
+
+    <!-- The database badge is a developer tool: kept only in Debug builds (see the code-behind). The server address lives in Ayarlar. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+
+        <!-- Elder header with database badge -->
+        <Grid Grid.Row="0" Padding="20,16,20,8" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                <Label Text="{Binding ElderName}" Style="{StaticResource ElderNameLabel}" />
+                <Label Text="{Binding ElderAgeText}" Style="{StaticResource CaptionLabel}" />
+            </VerticalStackLayout>
+            <Border x:Name="DatabaseBadge"
+                    Grid.Column="1"
+                    Style="{StaticResource DeveloperBadge}"
+                    VerticalOptions="Center"
+                    IsVisible="{Binding DatabaseLabel, Converter={StaticResource HasValue}}">
+                <Label Text="{Binding DatabaseLabel}" Style="{StaticResource BadgeLabel}" />
+            </Border>
+        </Grid>
+
+        <!-- Type filter chips: wrapping tiles, so they grow with the font size instead of clipping -->
+        <FlexLayout Grid.Row="1"
+                    Wrap="Wrap"
+                    Margin="20,0,12,0"
+                    BindableLayout.ItemsSource="{Binding Filters}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="vm:FilterOption">
+                    <controls:ChoiceTile Margin="0,0,8,8"
+                                         CornerRadius="24"
+                                         Text="{Binding Label}"
+                                         IsSelected="{Binding IsSelected}"
+                                         Command="{Binding SelectCommand}"
+                                         CommandParameter="{Binding .}" />
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </FlexLayout>
+
+        <Label Grid.Row="2"
+               Text="{Binding CountText}"
+               Style="{StaticResource CaptionLabel}"
+               Margin="20,8,20,4" />
+
+        <!-- Error with retry: above the rows, which stay (last good data). The label is always in the layout (empty
+             when there is no error), because a polite live region only announces text that changes in a view that
+             is already on screen; hiding and showing the whole banner would swallow the first error. -->
+        <VerticalStackLayout Grid.Row="3" Spacing="8" Margin="20,0,20,4">
+            <Label Text="{Binding LimitNote}"
+                   Style="{StaticResource CaptionLabel}"
+                   IsVisible="{Binding LimitNote, Converter={StaticResource HasValue}}" />
+            <Label Text="{Binding ErrorMessage}"
+                   controls:LiveRegion.IsPolite="True"
+                   Style="{StaticResource ErrorLabel}" />
+            <Button Text="Tekrar dene"
+                    Command="{Binding RefreshCommand}"
+                    Style="{StaticResource PrimaryButton}"
+                    IsVisible="{Binding ErrorMessage, Converter={StaticResource HasValue}}" />
+        </VerticalStackLayout>
+
+        <!-- History list -->
+        <Grid Grid.Row="4">
+            <RefreshView Command="{Binding RefreshCommand}"
+                         IsRefreshing="{Binding IsBusy, Mode=OneWay}">
+                <CollectionView x:Name="HistoryList" ItemsSource="{Binding Items}"
+                                Margin="16,0,16,0">
+                    <!-- Chart block scrolls with the list, so large fonts never squeeze the rows. Only for one type. -->
+                    <CollectionView.Header>
+                        <VerticalStackLayout Spacing="8" Margin="0,0,0,12" IsVisible="{Binding ShowChart}">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <controls:ChoiceTile Text="7 gün" IsSelected="{Binding IsWeek, Mode=OneWay}"
+                                                     Command="{Binding SelectWeekCommand}" CornerRadius="24" />
+                                <controls:ChoiceTile Grid.Column="1" Text="30 gün" IsSelected="{Binding IsMonth, Mode=OneWay}"
+                                                     Command="{Binding SelectMonthCommand}" CornerRadius="24" />
+                            </Grid>
+                            <Label Text="{Binding PeriodText}" Style="{StaticResource SectionLabel}" SemanticProperties.HeadingLevel="Level2" />
+                            <Label Text="{Binding RangeText}" Style="{StaticResource CaptionLabel}" />
+                            <GraphicsView x:Name="ChartView" HeightRequest="220"
+                                          SemanticProperties.Description="{Binding Chart.AccessibleSummary}" />
+                        </VerticalStackLayout>
+                    </CollectionView.Header>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MeasurementItemViewModel">
+                            <!-- One description for the whole row; the child labels are hidden from the screen reader. -->
+                            <Grid ColumnDefinitions="6,*" ColumnSpacing="0" Margin="0,0,0,12"
+                                  SemanticProperties.Description="{Binding AccessibleDescription}">
+                                <!-- Accent bar: out-of-range rows only -->
+                                <BoxView Grid.Column="0"
+                                         Color="{StaticResource OutOfRange}"
+                                         AutomationProperties.IsInAccessibleTree="False"
+                                         IsVisible="{Binding IsOutOfRange}" />
+                                <Border Grid.Column="1" Style="{StaticResource Card}">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <Label Text="{Binding DisplayName}" Style="{StaticResource SectionLabel}"
+                                                   AutomationProperties.IsInAccessibleTree="False" />
+                                            <Border Grid.Column="1" Style="{StaticResource OutOfRangeChip}"
+                                                    AutomationProperties.IsInAccessibleTree="False"
+                                                    IsVisible="{Binding IsOutOfRange}">
+                                                <Label Text="{Binding OutOfRangeText}" Style="{StaticResource ChipLabelOutOfRange}"
+                                                       AutomationProperties.IsInAccessibleTree="False" />
+                                            </Border>
+                                        </Grid>
+                                        <Label Text="{Binding ValueText}" Style="{StaticResource ReadingLabel}"
+                                               AutomationProperties.IsInAccessibleTree="False" />
+                                        <Label Text="{Binding HealthLabel, StringFormat='Genel durum: {0}'}" Style="{StaticResource BodyLabel}"
+                                               AutomationProperties.IsInAccessibleTree="False" />
+                                        <Label Text="{Binding Note}"
+                                               IsVisible="{Binding Note, Converter={StaticResource HasValue}}"
+                                               Style="{StaticResource BodyLabel}"
+                                               AutomationProperties.IsInAccessibleTree="False" />
+                                        <Label Text="{Binding MeasuredAtText}" Style="{StaticResource CaptionLabel}"
+                                               AutomationProperties.IsInAccessibleTree="False" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </RefreshView>
+
+            <!-- Empty state: sibling of the RefreshView, shown only when there are no rows -->
+            <Label Text="Henüz ölçüm yok."
+                       Style="{StaticResource SectionLabel}"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Start"
+                       Margin="0,48,0,0"
+                       IsVisible="{Binding IsEmpty}" />
+        </Grid>
+
+        <Label Grid.Row="5"
+               Text="{StaticResource DisclaimerText}"
+               Style="{StaticResource DisclaimerLabel}"
+               Padding="20,8,20,12"
+               BackgroundColor="{StaticResource Surface}" />
+
+    </Grid>
+</ContentPage>

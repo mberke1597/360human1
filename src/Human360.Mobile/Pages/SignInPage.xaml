@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Human360.Mobile.Controls"
+             xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
+             x:Class="Human360.Mobile.Pages.SignInPage"
+             x:DataType="vm:SignInViewModel"
+             Title="Giriş"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource Surface}">
+
+    <!-- Design 2 "Giriş" (phone) and 3 "Kodu girin" (code) as two steps of one page. Phone only: no e-mail option. -->
+    <ScrollView>
+        <VerticalStackLayout Padding="24,16,24,28" Spacing="14">
+
+            <Button x:Name="BackButton"
+                    Text="←"
+                    FontSize="26"
+                    BackgroundColor="Transparent"
+                    TextColor="{StaticResource Ink}"
+                    HorizontalOptions="Start"
+                    MinimumWidthRequest="48" MinimumHeightRequest="48"
+                    Margin="-8,0,0,0"
+                    SemanticProperties.Description="Geri"
+                    Command="{Binding BackCommand}"
+                    IsVisible="{Binding IsCodeStep}" />
+
+            <Label x:Name="Heading" Text="{Binding Title}" Style="{StaticResource TitleLabel}" Margin="0,12,0,0"
+                   SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="{Binding Subtitle}" Style="{StaticResource BodyLabel}" />
+
+            <!-- Step 1: phone number -->
+            <VerticalStackLayout Spacing="8" Margin="0,12,0,0" IsVisible="{Binding IsPhoneStep}">
+                <Label Text="Telefon numaranız" Style="{StaticResource SectionLabel}" />
+                <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <Entry x:Name="PhoneEntry"
+                           Text="{Binding PhoneInput}"
+                           Placeholder="0555 000 00 00"
+                           Keyboard="Telephone"
+                           FontSize="19"
+                           TextColor="{StaticResource Ink}"
+                           MinimumHeightRequest="56"
+                           ReturnType="Done"
+                           SemanticProperties.Description="Telefon numaranız" />
+                </Border>
+                <Border BackgroundColor="{StaticResource Peach}" StrokeThickness="0" Padding="16" Margin="0,12,0,0">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <Label Text="{x:Static vm:SignInViewModel.PrivacyNote}" Style="{StaticResource CaptionLabel}" />
+                </Border>
+                <Button Text="Kod gönder" Style="{StaticResource PrimaryButton}" Command="{Binding SendCodeCommand}" Margin="0,8,0,0" />
+            </VerticalStackLayout>
+
+            <!-- Step 2: six digits and a keypad -->
+            <VerticalStackLayout Spacing="12" Margin="0,12,0,0" IsVisible="{Binding IsCodeStep}">
+                <Grid ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="8" SemanticProperties.Description="{Binding CodeAccessibleText}">
+                    <Border Grid.Column="0" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[0].Text}" Style="{StaticResource CodeDigit}" /></Border>
+                    <Border Grid.Column="1" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[1].Text}" Style="{StaticResource CodeDigit}" /></Border>
+                    <Border Grid.Column="2" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[2].Text}" Style="{StaticResource CodeDigit}" /></Border>
+                    <Border Grid.Column="3" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[3].Text}" Style="{StaticResource CodeDigit}" /></Border>
+                    <Border Grid.Column="4" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[4].Text}" Style="{StaticResource CodeDigit}" /></Border>
+                    <Border Grid.Column="5" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[5].Text}" Style="{StaticResource CodeDigit}" /></Border>
+                </Grid>
+
+                <HorizontalStackLayout Spacing="6">
+                    <Label Text="Kod gelmedi mi?" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
+                    <Button Text="{Binding ResendText}" Command="{Binding SendCodeCommand}"
+                            BackgroundColor="Transparent" TextColor="{StaticResource CoralText}"
+                            FontFamily="FigtreeBold" FontSize="16" MinimumHeightRequest="48" Padding="8,0" />
+                </HorizontalStackLayout>
+
+                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10" Margin="0,8,0,0">
+                    <Button Grid.Row="0" Grid.Column="0" Text="1" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="1" />
+                    <Button Grid.Row="0" Grid.Column="1" Text="2" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="2" />
+                    <Button Grid.Row="0" Grid.Column="2" Text="3" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="3" />
+                    <Button Grid.Row="1" Grid.Column="0" Text="4" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="4" />
+                    <Button Grid.Row="1" Grid.Column="1" Text="5" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="5" />
+                    <Button Grid.Row="1" Grid.Column="2" Text="6" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="6" />
+                    <Button Grid.Row="2" Grid.Column="0" Text="7" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="7" />
+                    <Button Grid.Row="2" Grid.Column="1" Text="8" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="8" />
+                    <Button Grid.Row="2" Grid.Column="2" Text="9" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="9" />
+                    <Button Grid.Row="3" Grid.Column="1" Text="0" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="0" />
+                    <Button Grid.Row="3" Grid.Column="2" Text="⌫" Style="{StaticResource KeypadButton}" BackgroundColor="{StaticResource Surface}"
+                            SemanticProperties.Description="Sil" Command="{Binding DeleteDigitCommand}" />
+                </Grid>
+
+                <Button Text="Devam et" Style="{StaticResource PrimaryButton}" Command="{Binding VerifyCommand}" Margin="0,8,0,0" />
+            </VerticalStackLayout>
+
+            <!-- Polite live region so TalkBack reads errors when they appear. -->
+            <Label x:Name="ErrorLabel"
+                   Text="{Binding ErrorMessage}"
+                   IsVisible="{Binding ErrorMessage, Converter={StaticResource HasValue}}"
+                   Style="{StaticResource ErrorLabel}"
+                   controls:LiveRegion.IsPolite="True" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Coral}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,26 @@
+**/bin/
+**/obj/
+**/node_modules/
+.git/
+.github/
+.vs/
+.claude/
+.agents/
+deploy/
+docs/
+reports/
+research_notes/
+brand/
+landing/
+Claude outputs/
+tests/
+src/Human360.Mobile/
+src/Human360.Mobile.Core/
+*.md
+*.keystore
+*.jks
+*.pfx
+*.p12
+*.env
+**/appsettings.Development.json
+**/secrets.json

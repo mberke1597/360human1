@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="Human360.Mobile.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:Human360.Mobile.Pages"
+    Title="360human">
+
+    <!-- Four tabs (D49). Colours come from Resources/Styles/Shell.xaml. -->
+    <TabBar>
+        <ShellContent Title="Bugün" ContentTemplate="{DataTemplate pages:TodayPage}" Route="today" />
+        <ShellContent Title="Ölçüm ekle" ContentTemplate="{DataTemplate pages:AddMeasurementPage}" Route="add" />
+        <ShellContent Title="Geçmiş" ContentTemplate="{DataTemplate pages:HistoryPage}" Route="history" />
+        <ShellContent Title="Ayarlar" ContentTemplate="{DataTemplate pages:SettingsPage}" Route="settings" />
+    </TabBar>
+
+</Shell>

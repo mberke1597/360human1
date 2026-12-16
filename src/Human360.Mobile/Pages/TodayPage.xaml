@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
+             x:Class="Human360.Mobile.Pages.TodayPage"
+             x:DataType="vm:TodayViewModel"
+             Title="Bugün"
+             BackgroundColor="{StaticResource Surface}">
+
+    <Grid RowDefinitions="*,Auto">
+        <RefreshView Grid.Row="0" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsBusy, Mode=OneWay}">
+            <ScrollView>
+                <VerticalStackLayout Padding="20,16,20,16" Spacing="12">
+                    <Label Text="{Binding ElderName}" Style="{StaticResource TitleLabel}" SemanticProperties.HeadingLevel="Level1" />
+                    <Label Text="{Binding ElderAgeText}" Style="{StaticResource CaptionLabel}" />
+
+                    <!-- Neutral: not a warning and never blocks anything. -->
+                    <Label Text="{Binding NoTodayText}"
+                           IsVisible="{Binding NoTodayText, Converter={StaticResource HasValue}}"
+                           Style="{StaticResource BodyLabel}" />
+                    <Label Text="{Binding ErrorMessage}"
+                           IsVisible="{Binding ErrorMessage, Converter={StaticResource HasValue}}"
+                           Style="{StaticResource ErrorLabel}" />
+
+                    <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Tiles}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TodayTile">
+                                <!-- One description for the whole tile; the child labels are hidden from the screen reader. -->
+                                <Border Style="{StaticResource Card}" SemanticProperties.Description="{Binding AccessibleDescription}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding Name}" Style="{StaticResource SectionLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                                            <Label Text="{Binding ValueText}" Style="{StaticResource ReadingLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                                            <Label Text="{Binding WhenText}" Style="{StaticResource CaptionLabel}"
+                                                   IsVisible="{Binding HasReading}" AutomationProperties.IsInAccessibleTree="False" />
+                                        </VerticalStackLayout>
+                                        <Border Grid.Column="1" Style="{StaticResource InRangeChip}" VerticalOptions="Start"
+                                                IsVisible="{Binding IsInRange}" AutomationProperties.IsInAccessibleTree="False">
+                                            <Label Text="{Binding FlagText}" Style="{StaticResource ChipLabelInRange}" AutomationProperties.IsInAccessibleTree="False" />
+                                        </Border>
+                                        <Border Grid.Column="1" Style="{StaticResource OutOfRangeChip}" VerticalOptions="Start"
+                                                IsVisible="{Binding IsOutOfRange}" AutomationProperties.IsInAccessibleTree="False">
+                                            <Label Text="{Binding FlagText}" Style="{StaticResource ChipLabelOutOfRange}" AutomationProperties.IsInAccessibleTree="False" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                    <Button Text="Ölçüm ekle" Style="{StaticResource PrimaryButton}" Clicked="OnAddClicked" Margin="0,8,0,0" />
+                    <Label Text="{StaticResource DisclaimerText}" Style="{StaticResource DisclaimerLabel}" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

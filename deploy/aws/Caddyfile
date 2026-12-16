@@ -1,0 +1,8 @@
+# SITE_ADDRESS is, in one of three modes:
+#   api.example.com               -> automatic HTTPS (Let's Encrypt); the domain's A record must point at the Elastic IP
+#   1-2-3-4.sslip.io              -> automatic HTTPS without owning a domain (the name resolves to the IP 1.2.3.4)
+#   :80                           -> plain HTTP, no certificate (test only; the instance then runs Security:RequireHttps=false)
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy api:8080
+}

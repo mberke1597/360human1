@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Figtree only. Body 17, captions 15, readings 30; sizes scale with the system font size. -->
+    <Style x:Key="TitleLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontFamily" Value="FigtreeBold" />
+    </Style>
+
+    <Style x:Key="ElderNameLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontFamily" Value="FigtreeBold" />
+    </Style>
+
+    <Style x:Key="SectionHeadingLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontFamily" Value="FigtreeBold" />
+    </Style>
+
+    <Style x:Key="SectionLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontFamily" Value="FigtreeSemiBold" />
+    </Style>
+
+    <Style x:Key="BodyLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontFamily" Value="FigtreeRegular" />
+    </Style>
+
+    <Style x:Key="CaptionLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Secondary}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontFamily" Value="FigtreeRegular" />
+    </Style>
+
+    <Style x:Key="UnitLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Secondary}" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontFamily" Value="FigtreeRegular" />
+    </Style>
+
+    <Style x:Key="ReadingLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontFamily" Value="FigtreeBold" />
+    </Style>
+
+    <Style x:Key="TileLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontFamily" Value="FigtreeSemiBold" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="VerticalTextAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="WarningLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource OutOfRange}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontFamily" Value="FigtreeSemiBold" />
+    </Style>
+
+    <Style x:Key="ErrorLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontFamily" Value="FigtreeSemiBold" />
+    </Style>
+
+    <Style x:Key="SuccessLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource InRange}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontFamily" Value="FigtreeSemiBold" />
+    </Style>
+
+    <Style x:Key="DisclaimerLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Secondary}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontFamily" Value="FigtreeRegular" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="BadgeLabel" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource Surface}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="FigtreeSemiBold" />
+    </Style>
+
+    <Style x:Key="ValueEntry" TargetType="Entry">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="PlaceholderColor" Value="{StaticResource Secondary}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontFamily" Value="FigtreeBold" />
+        <Setter Property="MinimumHeightRequest" Value="64" />
+    </Style>
+
+    <Style x:Key="FieldEditor" TargetType="Editor">
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="PlaceholderColor" Value="{StaticResource Secondary}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontFamily" Value="FigtreeRegular" />
+    </Style>
+</ResourceDictionary>

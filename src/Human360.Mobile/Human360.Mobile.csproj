@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<!-- Android only (docs/adr/ADR-001-mobile-client.md). iOS needs a Mac, so it is not built here. -->
+		<TargetFrameworks>net10.0-android</TargetFrameworks>
+		<OutputType>Exe</OutputType>
+		<RootNamespace>Human360.Mobile</RootNamespace>
+		<UseMaui>true</UseMaui>
+		<SingleProject>true</SingleProject>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<MauiXamlInflator>SourceGen</MauiXamlInflator>
+
+		<ApplicationTitle>360human</ApplicationTitle>
+		<ApplicationId>com.human360.app</ApplicationId>
+		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationVersion>1</ApplicationVersion>
+		<SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+
+		<!--
+			The API address a Release build talks to. It must be https (checked below) and is fixed at build time:
+			Release never reads a stored address (pentest M3, M4). There is no hosted API yet, so this is a placeholder
+			that never resolves (".invalid"). Set it when hosting is decided (plan 2.8 / 2.11), for example
+			dotnet build -c Release -p:Human360ApiBaseUrl=https://api.example.org/
+			Debug builds ignore it and use the emulator address from ApiOptions.EmulatorBaseUrl.
+		-->
+		<Human360ApiBaseUrl Condition="'$(Human360ApiBaseUrl)' == ''">https://api.360human.invalid/</Human360ApiBaseUrl>
+	</PropertyGroup>
+
+	<!-- Debug and Release use different network security configs (cleartext only in Debug, D16, pentest M5). -->
+	<ItemGroup>
+		<AndroidResource Include="Platforms\Android\NetworkSecurity\$(Configuration)\network_security_config.xml"
+		                 Link="Platforms\Android\Resources\xml\network_security_config.xml" />
+	</ItemGroup>
+
+	<Target Name="CheckHuman360ApiBaseUrl" BeforeTargets="CoreCompile">
+		<Error Condition="'$(Configuration)' != 'Debug' and !$(Human360ApiBaseUrl.StartsWith('https://'))"
+		       Text="Human360ApiBaseUrl must start with https:// in a Release build (value: $(Human360ApiBaseUrl))." />
+	</Target>
+
+	<!-- Turns the property into a compile-time constant: BuildConfig.ApiBaseUrl. -->
+	<Target Name="GenerateHuman360BuildConfig" BeforeTargets="CoreCompile" DependsOnTargets="CheckHuman360ApiBaseUrl">
+		<PropertyGroup>
+			<Human360BuildConfigFile>$(IntermediateOutputPath)BuildConfig.g.cs</Human360BuildConfigFile>
+		</PropertyGroup>
+		<WriteLinesToFile File="$(Human360BuildConfigFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+		                  Lines="namespace Human360.Mobile%3B;internal static class BuildConfig;{;    public const string ApiBaseUrl = &quot;$(Human360ApiBaseUrl)&quot;%3B;}" />
+		<ItemGroup>
+			<Compile Include="$(Human360BuildConfigFile)" />
+			<FileWrites Include="$(Human360BuildConfigFile)" />
+		</ItemGroup>
+	</Target>
+
+	<ItemGroup>
+		<!-- App icon and splash: template artwork on the brand navy background. -->
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1B3340" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#1B3340" BaseSize="128,128" />
+
+		<MauiFont Include="Resources\Fonts\*.ttf" />
+
+		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Human360.Mobile.Core\Human360.Mobile.Core.csproj" />
+	</ItemGroup>
+
+</Project>

@@ -1,0 +1,501 @@
+<title>360human</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="360human: one calm place for the health readings of the people you care for.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: cinematic full-bleed hero (generated 360° light orbit on canvas, headline lower-left, after nebusec),
+   then a product panel showing the real prototype (after orchestra), then quiet paper sections.
+   Single committed look: deep navy night → dawn light; paper sections below. Orange accent: the stat and the final CTA only. */
+:root{
+  --night:#0C1A22;
+  --navy:#1B3340;
+  --navy-2:#24414F;
+  --ink:#13232C;
+  --paper:#F4F5F3;
+  --white:#FFFFFF;
+  --mute:#5C6A71;
+  --rule:#D3D9DB;
+  --tint:#E6EBEC;
+  --on-dark:#C3CFD4;
+  --accent:#E0672A;
+  --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --f-text:"Instrument Sans","Segoe UI",Arial,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --wrap:1240px;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+section[id]{scroll-margin-top:68px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--f-text);-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font:700 13px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+h2{font:400 clamp(36px,4.6vw,60px)/1.04 var(--f-display);letter-spacing:-.02em;margin:14px 0 0;text-wrap:balance}
+.lead{font-size:19px;color:var(--mute);max-width:620px;margin:18px 0 0}
+
+/* ---------- Announcement + nav ---------- */
+/* Sticky top bar: transparent over the hero, solid navy with blur once you scroll */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:20;transition:background-color .3s ease,box-shadow .3s ease}
+.topbar.solid{background:rgba(10,27,43,.88);-webkit-backdrop-filter:saturate(140%) blur(14px);backdrop-filter:saturate(140%) blur(14px);box-shadow:0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.18)}
+.topbar .announce{max-height:44px;overflow:hidden;transition:max-height .3s ease,padding .3s ease,opacity .3s ease}
+.topbar.solid .announce{max-height:0;padding-top:0;padding-bottom:0;opacity:0;border-bottom-width:0}
+.topbar .nav .wrap{transition:height .3s ease}
+.topbar.solid .nav .wrap{height:64px}
+.links a{position:relative;transition:color .2s ease}
+.links a::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:2px;border-radius:2px;background:var(--white);transform:scaleX(0);transition:transform .25s ease}
+.links a.active{color:var(--white)}
+.links a.active::after{transform:scaleX(1)}
+.announce{position:relative;z-index:3;background:rgba(12,26,34,.55);color:var(--on-dark);text-align:center;font:500 13px var(--f-text);padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.announce a{color:var(--white);text-decoration:none}
+.announce i{font-style:normal;display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--on-dark);margin-right:10px;vertical-align:2px}
+.nav{position:relative;z-index:3}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:76px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--white);text-decoration:none;font:600 24px var(--f-display);font-stretch:85%;letter-spacing:-.02em}
+.logo svg{width:28px;height:28px}
+.links{display:flex;gap:34px;list-style:none;margin:0;padding:0}
+.links a{color:var(--on-dark);text-decoration:none;font-size:15px;font-weight:500}
+.links a:hover{color:var(--white)}
+.pill{display:inline-flex;align-items:center;gap:8px;font:600 15px var(--f-text);text-decoration:none;border-radius:8px;padding:11px 18px;transition:transform .15s ease}
+.pill:hover{transform:translateY(-1px)}
+.pill.light{background:var(--white);color:var(--ink)}
+.pill.dark{background:var(--navy);color:var(--white)}
+.pill.ghost{color:var(--white);padding-left:4px;padding-right:4px}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;min-height:min(100vh,940px);display:flex;flex-direction:column;background:var(--night);color:var(--white);overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .copy{position:relative;z-index:2;width:100%;margin-top:auto;padding-bottom:88px}
+.hero h1{font:300 clamp(46px,7.2vw,104px)/.98 var(--f-display);letter-spacing:-.035em;margin:0;max-width:900px;text-wrap:balance}
+.hero p{font-size:clamp(17px,1.6vw,21px);color:var(--on-dark);max-width:600px;margin:26px 0 34px}
+.hero .ctas{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.hero .types{position:relative;z-index:2;border-top:1px solid rgba(255,255,255,.12)}
+.hero .types .wrap{display:flex;gap:34px;flex-wrap:wrap;padding-top:18px;padding-bottom:20px;font:500 13px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--on-dark)}
+
+/* ---------- Product panel ---------- */
+.product{padding:110px 0 40px}
+.product .head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
+.tabs{display:flex;border-bottom:2px solid var(--rule);margin-top:48px}
+.tab{flex:1;text-align:left;background:none;border:0;border-top:3px solid transparent;margin-bottom:-2px;padding:16px 4px 16px 0;font:inherit;cursor:pointer;color:var(--mute)}
+.tab b{display:block;font:500 22px var(--f-text);color:inherit}
+.tab span{font-size:14px}
+.tab[aria-selected="true"]{color:var(--ink);border-top-color:var(--navy)}
+.stage{position:relative;background:var(--navy);border-radius:18px;margin-top:28px;padding:56px 56px 0;overflow:hidden;min-height:560px}
+.stage::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;border:1px solid rgba(255,255,255,.10);right:-160px;top:-220px;box-shadow:0 0 0 60px rgba(255,255,255,.025),0 0 0 140px rgba(255,255,255,.02)}
+.browser{position:relative;background:var(--white);border-radius:10px 10px 0 0;box-shadow:0 30px 70px rgba(0,0,0,.35);overflow:hidden;max-width:1040px;margin:0 auto}
+.browser .bar{display:flex;align-items:center;gap:7px;height:38px;padding:0 14px;background:var(--tint);border-bottom:1px solid var(--rule)}
+.browser .bar i{width:10px;height:10px;border-radius:50%;background:var(--rule)}
+.browser .bar span{margin-left:14px;font:500 12px var(--f-mono);color:var(--mute);background:var(--white);border-radius:6px;padding:4px 12px}
+.phone{position:relative;width:300px;margin:0 auto;border:10px solid var(--ink);border-bottom:0;border-radius:44px 44px 0 0;overflow:hidden;background:var(--white);box-shadow:0 30px 70px rgba(0,0,0,.35)}
+.phone img{width:100%}
+.view[hidden]{display:none!important}
+.stage .note{position:absolute;left:56px;top:16px;z-index:2;font:500 12px var(--f-mono);color:var(--on-dark);background:rgba(12,26,34,.75);padding:6px 10px;border-radius:6px}
+.view.phone-view{display:flex;justify-content:center;gap:56px;align-items:flex-end}
+.phone-side{color:var(--on-dark);max-width:300px;padding-bottom:80px}
+.phone-side b{display:block;color:var(--white);font:400 30px/1.1 var(--f-display);letter-spacing:-.01em;margin-bottom:12px}
+
+/* ---------- Problem ---------- */
+.problem{padding:100px 0}
+.problem .grid{display:grid;grid-template-columns:1fr 1.1fr;gap:80px;align-items:end}
+.stat{font:600 clamp(110px,15vw,200px)/.85 var(--f-display);letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.stat-cap{font-size:19px;margin-top:20px;max-width:440px}
+.stat-src{font:500 12px var(--f-mono);color:var(--mute);margin-top:12px}
+.problem .story p{font-size:21px;line-height:1.5;margin:0 0 18px;color:var(--ink)}
+.problem .story p.m{color:var(--mute);font-size:18px}
+
+/* ---------- How it works ---------- */
+.how{padding:30px 0 110px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:52px}
+.step{background:var(--white);border:1px solid var(--rule);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:16px}
+.step .n{font:700 14px var(--f-mono);color:var(--mute)}
+.step h3{font:500 24px/1.15 var(--f-display);letter-spacing:-.01em;margin:0}
+.step p{margin:0;color:var(--mute);font-size:16px}
+.mini{margin-top:auto;background:var(--paper);border-radius:10px;padding:16px;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{border:1px solid var(--rule);border-radius:999px;padding:6px 11px;background:var(--white)}
+.chips span.on{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.field{display:flex;justify-content:space-between;align-items:baseline;background:var(--white);border:1px solid var(--rule);border-radius:8px;padding:10px 14px}
+.field b{font:700 30px var(--f-mono)}
+.field span{font:500 13px var(--f-mono);color:var(--mute)}
+.warn{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;color:#B4501F}
+.warn svg{width:16px;height:16px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.row:last-child{border-bottom:0}
+.row .v{font:700 18px var(--f-mono)}
+.row .f{font:600 12px var(--f-text);color:#B4501F}
+.row .ok{font:500 12px var(--f-text);color:var(--mute)}
+
+/* ---------- Trust ---------- */
+.trust{background:var(--night);color:var(--white);padding:110px 0}
+.trust .eyebrow{color:var(--on-dark)}
+.trust .lead{color:var(--on-dark)}
+.commit{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:56px;border-top:1px solid rgba(255,255,255,.14)}
+.commit div{padding:28px 28px 8px 0}
+.commit div+div{padding-left:28px;border-left:1px solid rgba(255,255,255,.14)}
+.commit svg{width:26px;height:26px;color:var(--on-dark)}
+.commit h3{font:500 22px/1.15 var(--f-display);margin:18px 0 10px}
+.commit p{margin:0;color:var(--on-dark);font-size:15.5px}
+
+/* ---------- Roadmap ---------- */
+.road{padding:110px 0}
+.phases{display:grid;grid-template-columns:repeat(3,1fr);margin-top:52px;border-top:2px solid var(--ink)}
+.phase{padding:26px 28px 0 0}
+.phase+.phase{padding-left:28px;border-left:1px solid var(--rule)}
+.phase .when{font:700 13px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.phase.now .when{color:var(--ink)}
+.phase h3{font:500 26px var(--f-display);margin:10px 0 14px}
+.phase ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;color:var(--mute)}
+.phase li::before{content:"— ";color:var(--rule)}
+.phase.now li{color:var(--ink)}
+
+/* ---------- Final CTA + footer ---------- */
+.cta{background:var(--accent);color:var(--night)}
+.cta .wrap{display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap;padding-top:72px;padding-bottom:72px}
+.cta h2{margin:0;color:var(--night)}
+.cta p{margin:10px 0 0;font-size:18px;max-width:540px}
+.cta .pill.dark{background:var(--night);font-size:17px;padding:15px 24px}
+footer{background:var(--night);color:var(--on-dark);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;padding-top:34px;padding-bottom:34px}
+footer b{color:var(--white);font-weight:600}
+
+/* ---------- Responsive ---------- */
+@media (max-width:980px){
+  .links{display:none}
+  .problem .grid{grid-template-columns:1fr;gap:40px}
+  .steps{grid-template-columns:1fr}
+  .commit{grid-template-columns:1fr 1fr}
+  .commit div:nth-child(3){padding-left:0;border-left:0}
+  .phases{grid-template-columns:1fr}
+  .phase+.phase{padding-left:0;border-left:0;border-top:1px solid var(--rule);margin-top:26px}
+  .stage{padding:28px 20px 0;min-height:0}
+  .stage .note{left:20px}
+  .phone-side{display:none}
+}
+@media (max-width:560px){
+  .commit{grid-template-columns:1fr}
+  .commit div+div{padding-left:0;border-left:0;border-top:1px solid rgba(255,255,255,.14)}
+  .nav .pill.light{display:none}
+  .hero .copy{padding-bottom:56px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pill{transition:none}}
+</style>
+
+<header class="hero" data-od-id="hero">
+  <canvas id="orbit" aria-hidden="true"></canvas>
+  <div class="topbar" id="topbar">
+  <div class="announce"><a href="#roadmap"><i></i>Now talking to caregivers for our first interviews →</a></div>
+  <nav class="nav" aria-label="Main">
+    <div class="wrap">
+      <a class="logo" href="#" aria-label="360human home">
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="14" cy="14" rx="12" ry="5.2" transform="rotate(-18 14 14)"/><ellipse cx="14" cy="14" rx="7.5" ry="3.2" transform="rotate(-18 14 14)"/><circle cx="14" cy="14" r="2.1" fill="currentColor" stroke="none"/></svg>
+        360human
+      </a>
+      <ul class="links">
+        <li><a href="#product">Product</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#trust">Privacy</a></li>
+        <li><a href="#roadmap">Roadmap</a></li>
+      </ul>
+      <a class="pill light" href="http://localhost:5080">Try the prototype</a>
+    </div>
+  </nav>
+  </div>
+  <div class="copy wrap">
+    <h1>Every reading of the people you care for, in one calm place</h1>
+    <p>360human lets a family log a parent’s pulse, blood pressure, blood sugar and temperature in seconds, and flags anything outside the normal range.</p>
+    <div class="ctas">
+      <a class="pill light" href="http://localhost:5080">Try the prototype</a>
+      <a class="pill ghost" href="#how">How it works ↓</a>
+    </div>
+  </div>
+  <div class="types"><div class="wrap"><span>Nabız · Pulse</span><span>Tansiyon · Blood pressure</span><span>Kan şekeri · Blood sugar</span><span>Ateş · Temperature</span></div></div>
+</header>
+
+<main>
+<section class="product" id="product" data-od-id="product">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <span class="eyebrow">The prototype</span>
+        <h2>Built and running, not a mock-up</h2>
+      </div>
+      <p class="lead" style="max-width:460px;margin:0">The caregiver screen in Turkish: log a new reading on the left, the full history with out-of-range flags on the right.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Prototype views">
+      <button class="tab" role="tab" id="t-desk" aria-selected="true" aria-controls="v-desk"><b>On a laptop</b><span>Form and history side by side</span></button>
+      <button class="tab" role="tab" id="t-phone" aria-selected="false" aria-controls="v-phone"><b>On a phone</b><span>The same app in one column</span></button>
+    </div>
+    <div class="stage">
+      <div class="view" id="v-desk" role="tabpanel" aria-labelledby="t-desk">
+        <div class="browser">
+          <div class="bar"><i></i><i></i><i></i><span>localhost:5080</span></div>
+          <img src="assets/app-desktop.png" alt="360human caregiver panel: the new-measurement form and the history list, with two pulse readings flagged out of range" width="2880" height="2000">
+        </div>
+      </div>
+      <div class="view phone-view" id="v-phone" role="tabpanel" aria-labelledby="t-phone" hidden>
+        <div class="phone-side"><b>Made for the person standing next to the bed</b>Big targets, one column, the normal range right under the value.</div>
+        <div class="phone"><img src="assets/app-phone.png" alt="360human on a phone: the new-measurement form in one column" width="780" height="1688"></div>
+      </div>
+      <span class="note">Prototype · sample data · ASP.NET Core + TypeScript</span>
+    </div>
+  </div>
+</section>
+
+<section class="problem" data-od-id="problem">
+  <div class="wrap grid">
+    <div>
+      <div class="stat">11.1%</div>
+      <p class="stat-cap">of Türkiye’s population is 65 or older, up from 9.5% in 2020.</p>
+      <p class="stat-src">TÜİK, İstatistiklerle Yaşlılar 2025</p>
+    </div>
+    <div class="story">
+      <span class="eyebrow">The problem</span>
+      <h2 style="margin-bottom:26px">The numbers live in notebooks and chat photos</h2>
+      <p>Most of that care happens at home, by a daughter or a son between work and everything else. Readings get written on paper, sent as a photo to a sibling, or simply remembered.</p>
+      <p class="m">When the doctor asks how this week went, the answer is a guess. 360human keeps the answer in one place.</p>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="how" data-od-id="how">
+  <div class="wrap">
+    <span class="eyebrow">How it works</span>
+    <h2>Three taps from the cuff to the record</h2>
+    <div class="steps">
+      <div class="step">
+        <span class="n">01</span>
+        <h3>Pick what you measured</h3>
+        <p>Pulse, blood pressure, blood sugar or temperature.</p>
+        <div class="mini"><div class="chips"><span class="on">Nabız</span><span>Tansiyon</span><span>Kan şekeri</span><span>Ateş</span></div></div>
+      </div>
+      <div class="step">
+        <span class="n">02</span>
+        <h3>Enter the value and see the range at once</h3>
+        <p>The check runs while you type, before you save.</p>
+        <div class="mini">
+          <div class="field"><b>118</b><span>bpm · normal 60–100</span></div>
+          <div class="warn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 14V2.5h8.5l-1.6 3 1.6 3H3"/></svg>Normal aralık dışında</div>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n">03</span>
+        <h3>Look back, filtered and flagged</h3>
+        <p>Every reading with its time and note; out-of-range ones stand out.</p>
+        <div class="mini">
+          <div class="row"><span>Nabız · Dün 22:20</span><span class="v">118</span><span class="f">Aralık dışı</span></div>
+          <div class="row"><span>Tansiyon · Dün 18:50</span><span class="v">124/78</span><span class="ok">Normal</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="trust" id="trust" data-od-id="trust">
+  <div class="wrap">
+    <span class="eyebrow">Privacy and safety</span>
+    <h2>Health data is the most protected data there is. We treat it that way.</h2>
+    <p class="lead">Our commitments before the first real reading is stored, under Türkiye’s data protection law (KVKK).</p>
+    <div class="commit">
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 10.5l2 2 4-4"/></svg>
+        <h3>Consent from your parent, not only from you</h3>
+        <p>The person being measured gives explicit consent, or their legal representative does.</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <h3>Kept in Türkiye, encrypted</h3>
+        <p>Servers in Türkiye, encryption in transit and at rest, and a 72-hour breach plan.</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>
+        <h3>Never sold, never used for ads</h3>
+        <p>Your family’s readings are not a product. Export or delete them at any time.</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+        <h3>A log, not a diagnosis</h3>
+        <p>Normal ranges are reviewed by a physician before launch. Decisions stay with your doctor.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="road" id="roadmap" data-od-id="roadmap">
+  <div class="wrap">
+    <span class="eyebrow">Roadmap</span>
+    <h2>Small steps, each one tested</h2>
+    <div class="phases">
+      <div class="phase now">
+        <span class="when">Now</span>
+        <h3>Prototype and interviews</h3>
+        <ul><li>Working caregiver app</li><li>Talks with caregivers and physicians</li><li>Physician-reviewed ranges</li></ul>
+      </div>
+      <div class="phase">
+        <span class="when">Next</span>
+        <h3>Closed pilot</h3>
+        <ul><li>Accounts and several parents per family</li><li>Share with siblings</li><li>Reminders and a report for the doctor</li></ul>
+      </div>
+      <div class="phase">
+        <span class="when">Later</span>
+        <h3>Mobile and devices</h3>
+        <ul><li>iOS and Android app</li><li>Bluetooth blood-pressure and glucose meters</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta" data-od-id="cta">
+  <div class="wrap">
+    <div>
+      <h2>See it working</h2>
+      <p>The prototype runs on this laptop. Log a reading and watch it get flagged.</p>
+    </div>
+    <a class="pill dark" href="http://localhost:5080">Open the prototype →</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><b>360human</b> · A CITF4019 Entrepreneurship and Innovation student venture · 2026</span>
+    <span>Ranges are placeholders, not medical advice.</span>
+  </div>
+</footer>
+
+<script>
+/* Glide: animated scroll for every in-page link, sticky bar state, active section in the menu */
+(function(){
+  var bar=document.getElementById('topbar');
+  var OFFSET=64;
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+  var anim=null;
+  function glide(target){
+    var start=window.pageYOffset, max=document.documentElement.scrollHeight-window.innerHeight;
+    target=Math.max(0,Math.min(target,max));
+    var dist=target-start; if(Math.abs(dist)<2)return;
+    var dur=Math.min(1200,450+Math.abs(dist)*0.35), t0=null;
+    if(anim)cancelAnimationFrame(anim);
+    function step(ts){
+      if(t0===null)t0=ts;
+      var p=Math.min(1,(ts-t0)/dur);
+      window.scrollTo(0,start+dist*ease(p));
+      if(p<1)anim=requestAnimationFrame(step);else anim=null;
+    }
+    anim=requestAnimationFrame(step);
+  }
+  /* stop the glide if the user scrolls by hand */
+  ['wheel','touchstart','keydown'].forEach(function(ev){window.addEventListener(ev,function(){if(anim){cancelAnimationFrame(anim);anim=null;}},{passive:true});});
+
+  [].slice.call(document.querySelectorAll('a[href^="#"]')).forEach(function(a){
+    a.addEventListener('click',function(e){
+      var id=a.getAttribute('href');
+      if(id==='#'){e.preventDefault();glide(0);history.replaceState(null,'',location.pathname);return;}
+      var el=document.querySelector(id); if(!el)return;
+      e.preventDefault();
+      glide(el.getBoundingClientRect().top+window.pageYOffset-OFFSET);
+      history.replaceState(null,'',id);
+      el.setAttribute('tabindex','-1');el.focus({preventScroll:true});
+    });
+  });
+
+  function onScroll(){bar.classList.toggle('solid',window.pageYOffset>24);}
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  var links={};
+  [].slice.call(document.querySelectorAll('.links a')).forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        var a=links[en.target.id]; if(!a)return;
+        if(en.isIntersecting){Object.keys(links).forEach(function(k){links[k].classList.remove('active')});a.classList.add('active');}
+        else if(a.classList.contains('active')&&window.pageYOffset<window.innerHeight*.5){a.classList.remove('active');}
+      });
+    },{rootMargin:'-45% 0px -50% 0px'});
+    Object.keys(links).forEach(function(id){var s=document.getElementById(id);if(s)io.observe(s);});
+  }
+})();
+
+/* Tabs */
+(function(){
+  var tabs=[].slice.call(document.querySelectorAll('.tab'));
+  tabs.forEach(function(t){
+    t.addEventListener('click',function(){
+      tabs.forEach(function(o){
+        var on=o===t;o.setAttribute('aria-selected',on?'true':'false');
+        document.getElementById(o.getAttribute('aria-controls')).hidden=!on;
+      });
+    });
+  });
+})();
+
+/* Hero: a 360° orbit of light streaks over a night-to-dawn sky. */
+(function(){
+  var c=document.getElementById('orbit'); if(!c||!c.getContext)return;
+  var ctx=c.getContext('2d'), W=0,H=0,dpr=1, rings=[], t=0;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function rnd(a,b){return a+Math.random()*(b-a)}
+  function build(){
+    rings=[];
+    for(var i=0;i<70;i++){
+      var k=i/70, dashes=[];
+      var n=Math.round(rnd(10,26));
+      for(var j=0;j<n;j++){dashes.push([rnd(0,Math.PI*2),rnd(.04,.42),rnd(.15,1)]);}
+      rings.push({r:.18+k*1.05+rnd(-.01,.01),w:rnd(.6,2.2),a:rnd(.08,.42)*(1-k*.45),speed:rnd(.00012,.00035)*(i%2?1:-1)*.6+.00018,d:dashes,warm:Math.random()<.18});
+    }
+  }
+  var grain=document.createElement('canvas');grain.width=grain.height=160;
+  (function(){var g=grain.getContext('2d'),im=g.createImageData(160,160);for(var i=0;i<im.data.length;i+=4){var v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=14;}g.putImageData(im,0,0);})();
+  function size(){
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    W=c.clientWidth;H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function draw(){
+    var sky=ctx.createLinearGradient(0,0,W,H);
+    sky.addColorStop(0,'#0A1B2B');sky.addColorStop(.40,'#13375A');sky.addColorStop(.72,'#2C6390');sky.addColorStop(1,'#A9CBE0');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+    /* dawn sweep */
+    ctx.save();ctx.translate(W*.62,H*.5);ctx.rotate(-.32);
+    var sw=ctx.createLinearGradient(0,-H*.22,0,H*.22);
+    sw.addColorStop(0,'rgba(244,245,243,0)');sw.addColorStop(.5,'rgba(250,240,230,.78)');sw.addColorStop(1,'rgba(244,245,243,0)');
+    ctx.fillStyle=sw;ctx.fillRect(-W*1.2,-H*.22,W*2.4,H*.44);
+    var core=ctx.createRadialGradient(W*.12,0,0,W*.12,0,W*.42);
+    core.addColorStop(0,'rgba(255,246,236,.55)');core.addColorStop(1,'rgba(255,246,236,0)');
+    ctx.fillStyle=core;ctx.fillRect(-W*.5,-H*.5,W*1.3,H);
+    ctx.restore();
+    /* orbit */
+    var cx=W*.74, cy=H*.58, R=Math.max(W,H)*.62;
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(-.30);ctx.lineCap='round';
+    for(var i=0;i<rings.length;i++){
+      var r=rings[i], rx=R*r.r, ry=rx*.30, off=t*r.speed;
+      ctx.lineWidth=r.w;
+      for(var j=0;j<r.d.length;j++){
+        var d=r.d[j];
+        ctx.strokeStyle=r.warm?'rgba(255,214,186,'+(r.a*d[2])+')':'rgba(236,244,247,'+(r.a*d[2])+')';
+        ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,d[0]+off,d[0]+off+d[1]);ctx.stroke();
+      }
+    }
+    ctx.restore();
+    /* readability shade at lower-left where the headline sits */
+    var sh=ctx.createLinearGradient(0,H,W*.7,H*.2);
+    sh.addColorStop(0,'rgba(12,26,34,.72)');sh.addColorStop(.55,'rgba(12,26,34,.25)');sh.addColorStop(1,'rgba(12,26,34,0)');
+    ctx.fillStyle=sh;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,W,H);
+  }
+  var last=0;
+  function loop(ts){
+    if(ts-last>33){t+=33;draw();last=ts;}
+    if(!document.hidden)requestAnimationFrame(loop);
+  }
+  build();size();draw();
+  window.addEventListener('resize',function(){size();draw();});
+  if(!reduce){
+    requestAnimationFrame(loop);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)requestAnimationFrame(loop);});
+  }
+})();
+</script>

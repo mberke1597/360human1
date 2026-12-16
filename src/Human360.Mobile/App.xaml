@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:Human360.Mobile.Converters"
+             x:Class="Human360.Mobile.App">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Typography.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Buttons.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Surfaces.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Shell.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:HasValueConverter x:Key="HasValue" />
+
+            <x:String x:Key="DisclaimerText">Bu uygulama tanı koymaz; değerler yalnızca kayıt içindir. Aralıklar hekim onayı bekleyen örnek değerlerdir.</x:String>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

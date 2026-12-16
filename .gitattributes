@@ -1,0 +1,2 @@
+# Compiled TypeScript output: always LF so the CI freshness check is stable on every OS.
+src/Human360.Api/wwwroot/js/** text eol=lf

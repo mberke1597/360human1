@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>360human · Ölçümler</title>
+  <meta name="description" content="360human: yaşlı yakınınız için sağlık ölçümü kaydedin ve geçmişini görün.">
+  <meta name="theme-color" content="#F4F5F3">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#form-title">Forma geç</a>
+
+  <header class="topbar" data-od-id="header">
+    <div class="topbar__inner">
+      <div class="brand">
+        <h1 class="brand__name">360<span>human</span></h1>
+        <p class="brand__tag">Bakım veren paneli</p>
+      </div>
+
+      <div class="topbar__meta">
+        <div class="profile" id="profile" aria-live="polite">
+          <span class="profile__avatar" id="elder-avatar" aria-hidden="true"></span>
+          <div class="profile__text">
+            <span class="profile__label">Takip edilen</span>
+            <span class="profile__name" id="elder-name">Yükleniyor…</span>
+          </div>
+          <span class="profile__age num" id="elder-age" hidden></span>
+        </div>
+        <span class="db-badge" id="db-badge" hidden></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout" id="main">
+    <section class="panel panel--form" aria-labelledby="form-title" data-od-id="new-measurement">
+      <div class="panel__head">
+        <h2 id="form-title" class="panel__title" tabindex="-1">Yeni ölçüm</h2>
+      </div>
+
+      <form id="measure-form" class="form" novalidate>
+        <fieldset class="field">
+          <legend class="field__label">Ölçüm türü</legend>
+          <div class="segmented segmented--types" id="type-options">
+            <span class="skeleton skeleton--seg"></span>
+          </div>
+          <p class="field__error" id="type-error" role="alert"></p>
+        </fieldset>
+
+        <div class="values" id="values">
+          <div class="field" id="primary-field">
+            <label class="field__label" for="value-input" id="value-label">Değer</label>
+            <div class="input-wrap">
+              <input class="input input--num" id="value-input" name="value" type="text" inputmode="decimal"
+                     autocomplete="off" spellcheck="false"
+                     aria-describedby="value-hint value-error">
+              <span class="input-wrap__unit num" id="value-unit" aria-hidden="true"></span>
+            </div>
+            <p class="field__hint" id="value-hint"></p>
+            <p class="field__error" id="value-error" role="alert"></p>
+          </div>
+
+          <div class="field" id="secondary-field" hidden>
+            <label class="field__label" for="secondary-input" id="secondary-label">Küçük tansiyon</label>
+            <div class="input-wrap">
+              <input class="input input--num" id="secondary-input" name="secondaryValue" type="text" inputmode="decimal"
+                     autocomplete="off" spellcheck="false"
+                     aria-describedby="secondary-hint secondary-error">
+              <span class="input-wrap__unit num" id="secondary-unit" aria-hidden="true"></span>
+            </div>
+            <p class="field__hint" id="secondary-hint"></p>
+            <p class="field__error" id="secondary-error" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="preview" id="preview" data-state="empty">
+          <span class="preview__label">Önizleme</span>
+          <div class="preview__row">
+            <span class="preview__value num" id="preview-value">—</span>
+            <span class="preview__unit num" id="preview-unit"></span>
+          </div>
+          <p class="preview__status" id="preview-status" aria-live="polite">Değer bekleniyor</p>
+        </div>
+
+        <fieldset class="field">
+          <legend class="field__label">Genel durum (isteğe bağlı)</legend>
+          <div class="segmented segmented--health" id="health-options" aria-describedby="healthStatus-error">
+            <label class="seg"><input type="radio" name="healthStatus" value="Good"><span>İyi</span></label>
+            <label class="seg"><input type="radio" name="healthStatus" value="Fair"><span>Orta</span></label>
+            <label class="seg"><input type="radio" name="healthStatus" value="Poor"><span>Kötü</span></label>
+          </div>
+          <p class="field__error" id="healthStatus-error" role="alert"></p>
+        </fieldset>
+
+        <div class="field">
+          <div class="field__labelrow">
+            <label class="field__label" for="note-input">Not <span class="field__optional">isteğe bağlı</span></label>
+            <span class="counter num" id="note-counter" aria-live="off">0/500</span>
+          </div>
+          <textarea class="input textarea" id="note-input" name="note" rows="2" maxlength="500"
+                    aria-describedby="note-counter note-error"
+                    placeholder="Ör. merdiven çıktıktan sonra ölçüldü"></textarea>
+          <p class="field__error" id="note-error" role="alert"></p>
+        </div>
+
+        <p class="form__error" id="form-error" role="alert"></p>
+
+        <button class="btn btn--primary" id="submit-btn" type="submit">
+          <span class="btn__label">Kaydet</span>
+        </button>
+      </form>
+    </section>
+
+    <section class="panel panel--history" aria-labelledby="history-title" data-od-id="history">
+      <div class="panel__head panel__head--row">
+        <div>
+          <h2 id="history-title" class="panel__title">Geçmiş ölçümler</h2>
+          <p class="panel__sub" id="history-count" aria-live="polite">&nbsp;</p>
+        </div>
+      </div>
+
+      <div class="chips" id="filter-chips" role="group" aria-label="Türe göre filtrele"></div>
+
+      <div class="history" id="history" aria-busy="true"></div>
+    </section>
+  </main>
+
+  <footer class="disclaimer" data-od-id="disclaimer">
+    <p>Aralıklar yer tutucudur, tıbbi tavsiye değildir. Gerçek kullanımdan önce hekim onayı gerekir.</p>
+  </footer>
+
+  <div class="toast-region" aria-live="polite" role="status" id="toast-region"></div>
+</body>
+</html>

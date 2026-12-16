@@ -1,0 +1,23 @@
+bin/
+obj/
+node_modules/
+.vs/
+*.user
+
+# Claude Code local state
+.claude/worktrees/
+.claude/settings.local.json
+
+# Signing material and local secrets: never commit (README "Release signing")
+*.keystore
+*.jks
+*.pfx
+*.p12
+*.env
+
+# Local agent tooling and build artefacts (pre-publication audit, 16.12.2026)
+.agents/
+.claude/skills/
+skills-lock.json
+*.apk
+*.aab

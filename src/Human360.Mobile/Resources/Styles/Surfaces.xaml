@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Cards, chips and tiles. The Border colour is a decorative outline only (1.35:1); controls use Secondary or CoralText strokes. -->
+    <Style x:Key="Card" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource Peach}" />
+        <Setter Property="Stroke" Value="{StaticResource Border}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Padding" Value="16,14" />
+        <Setter Property="StrokeShape">
+            <RoundRectangle CornerRadius="16" />
+        </Setter>
+    </Style>
+
+    <Style x:Key="InRangeChip" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource InRangeBg}" />
+        <Setter Property="Stroke" Value="{StaticResource InRangeBg}" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="StrokeShape">
+            <RoundRectangle CornerRadius="12" />
+        </Setter>
+    </Style>
+
+    <Style x:Key="OutOfRangeChip" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource OutOfRangeBg}" />
+        <Setter Property="Stroke" Value="{StaticResource OutOfRangeBg}" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="StrokeShape">
+            <RoundRectangle CornerRadius="12" />
+        </Setter>
+    </Style>
+
+    <!-- Developer badge (Debug builds only). -->
+    <Style x:Key="DeveloperBadge" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource Ink}" />
+        <Setter Property="Stroke" Value="{StaticResource Ink}" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="StrokeShape">
+            <RoundRectangle CornerRadius="12" />
+        </Setter>
+    </Style>
+
+    <Style x:Key="ChipLabelInRange" TargetType="Label" BasedOn="{StaticResource SectionLabel}">
+        <Setter Property="TextColor" Value="{StaticResource InRange}" />
+    </Style>
+    <Style x:Key="ChipLabelOutOfRange" TargetType="Label" BasedOn="{StaticResource SectionLabel}">
+        <Setter Property="TextColor" Value="{StaticResource OutOfRange}" />
+    </Style>
+
+    <!-- Sign-in code boxes and keypad (design 3). -->
+    <Style x:Key="CodeBox" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource Peach}" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="MinimumHeightRequest" Value="66" />
+        <Setter Property="StrokeShape"><Setter.Value><RoundRectangle CornerRadius="14" /></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="CodeDigit" TargetType="Label">
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontFamily" Value="FigtreeBold" />
+        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="AutomationProperties.IsInAccessibleTree" Value="False" />
+    </Style>
+</ResourceDictionary>

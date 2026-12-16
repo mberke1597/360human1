@@ -1,0 +1,13 @@
+{
+  "name": "human360-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "360human PoC frontend: TypeScript compiled with plain tsc into wwwroot/js",
+  "scripts": {
+    "build:client": "tsc -p ClientApp",
+    "watch:client": "tsc -p ClientApp --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

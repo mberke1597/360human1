@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- D28 tokens (ADR-002). Must equal DesignTokens.Colors in Mobile.Core: a test fails on drift. Only Color entries belong here.
+         Coral is for fills and large or bold elements; text in coral uses CoralText. -->
+    <Color x:Key="Coral">#E0694B</Color>
+    <Color x:Key="CoralText">#B5472D</Color>
+    <Color x:Key="Peach">#FFF4EE</Color>
+    <Color x:Key="PeachStrong">#FFE3D6</Color>
+    <Color x:Key="Border">#F1D9CD</Color>
+    <Color x:Key="Ink">#2A211D</Color>
+    <Color x:Key="Secondary">#6B5A52</Color>
+    <Color x:Key="InRange">#1F6B50</Color>
+    <Color x:Key="InRangeBg">#E6F4EE</Color>
+    <Color x:Key="OutOfRange">#8A4B00</Color>
+    <Color x:Key="OutOfRangeBg">#FFF1D6</Color>
+    <Color x:Key="Surface">#FFFFFF</Color>
+</ResourceDictionary>

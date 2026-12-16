@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug only. Cleartext HTTP stays allowed for the local API: the emulator (10.0.2.2), localhost, and a physical phone
+  on the LAN (profile http-lan). Android's domain-config cannot express IP ranges such as 192.168.0.0/16, so the
+  LAN case cannot be limited to private addresses and cleartext is allowed for every host here, as it was with
+  usesCleartextTraffic="true" before (D16). Still system certificate authorities only. Release uses
+  NetworkSecurity/Release instead (cleartext off).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
