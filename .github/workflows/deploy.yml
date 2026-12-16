@@ -1,0 +1,103 @@
+# Continuous deployment to AWS: after CI succeeds on main, build the arm64 image, push it to ECR and restart the
+# instance through SSM. Authentication is OIDC (no stored AWS keys). See docs/deploy/aws.md.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit SHA, tag or branch to deploy (rollback = an older commit)
+        required: true
+        default: main
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-central-1
+  ECR_REPOSITORY: 360human-api
+  INSTANCE_NAME: 360human-instance
+  PROJECT_TAG: 360human
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Short sha
+        id: v
+        run: echo "sha=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-duration-seconds: 3600
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/arm64
+          provenance: false
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.v.outputs.sha }}
+
+      - name: Restart the instance (SSM)
+        run: |
+          set -euo pipefail
+          ID="$(aws ec2 describe-instances \
+            --filters "Name=tag:Name,Values=$INSTANCE_NAME" "Name=tag:Project,Values=$PROJECT_TAG" "Name=instance-state-name,Values=running" \
+            --query 'Reservations[].Instances[].InstanceId' --output text)"
+          if [ -z "$ID" ] || [ "$(wc -w <<<"$ID")" -ne 1 ]; then
+            echo "::error::expected exactly one running instance, found: '$ID'"; exit 1
+          fi
+          CMD="$(aws ssm send-command --instance-ids "$ID" --document-name AWS-RunShellScript \
+            --parameters 'commands=["/opt/360human/refresh.sh"]' --comment "deploy ${{ steps.v.outputs.sha }}" \
+            --query Command.CommandId --output text)"
+          echo "command $CMD on $ID"
+          STATUS=InProgress
+          for _ in $(seq 1 60); do
+            sleep 5
+            STATUS="$(aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" --query Status --output text 2>/dev/null || echo Pending)"
+            case "$STATUS" in Success|Failed|Cancelled|TimedOut) break;; esac
+          done
+          aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text || true
+          [ "$STATUS" = Success ] || { echo "::error::refresh.sh finished with status $STATUS"; exit 1; }
+
+      - name: Health check
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          if [ -z "$API_BASE_URL" ]; then echo "::notice::API_BASE_URL is not set: health check skipped"; exit 0; fi
+          URL="${API_BASE_URL%/}/api/health"
+          for _ in $(seq 1 30); do
+            CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL" || true)"
+            echo "$URL -> $CODE"
+            [ "$CODE" = 200 ] && exit 0
+            sleep 10
+          done
+          echo "::error::$URL did not return 200 within 5 minutes"; exit 1

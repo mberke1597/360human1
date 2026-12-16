@@ -2,7 +2,7 @@
 
 Status: **prepared, not executed** (16.12.2026). Waits for the founder's go-ahead. Nothing here creates anything until you run the scripts yourself.
 
-Scope: a **demo** server for the Android Debug app. **Demo data only** (see the KVKK note at the end). The project rule is no real data and no hosting before the Phase 2 gate; running this is a founder decision that deviates from "the API runs on the laptop".
+Scope: a **demo** server for the Android Debug app. **Demo data only** (see the KVKK note at the end). D35/D50/D60 still say no real data and no hosting before the Phase 2 gate; running this is a founder decision that deviates from "the API runs on the laptop" (D60) and should get a `decisions.md` entry when taken.
 
 ## What gets built (region eu-central-1)
 
@@ -102,13 +102,35 @@ In the app: Ayarlar tab, server address (the Debug build keeps a user-editable a
 
 Accounts under 12 months old may get free-tier credit for the instance and database hours. Set the AWS budget alarm from D35 before step 1. Stopping the instance does not stop the RDS charge; use `99-teardown.sh` when the demo is over.
 
+## Continuous deployment (GitHub Actions)
+
+`.github/workflows/deploy.yml` builds the arm64 image, pushes it to ECR and restarts the instance, the same as `02-ecr-build-push.sh` + `07-redeploy.sh` but from GitHub.
+
+**One-time setup**
+
+1. Run `./08-github-oidc.sh` (uses the existing OIDC provider `token.actions.githubusercontent.com`). It creates role `360human-github-deploy` and prints its ARN. `GITHUB_REPO=owner/name` overrides the default `mberke1597/360human1`.
+2. In the GitHub repository, Settings > Secrets and variables > Actions > **Variables**, add `AWS_DEPLOY_ROLE_ARN` (the ARN printed above) and `API_BASE_URL` (for example `https://<address>`, no trailing path; the job polls `/api/health`; if unset the check is skipped). Both are variables, not secrets.
+3. Settings > Environments > New environment **production**. Under Deployment branches choose "Selected branches" and allow only `main`. Optionally add yourself as Required reviewer to approve each deploy.
+
+**Flow:** push or merge to `main` > the `CI` workflow succeeds > `Deploy` starts (waits for approval if a reviewer is set) > image pushed as `latest` and as the 12-character commit sha > `/opt/360human/refresh.sh` runs on the instance through SSM (the job fails if it fails) > `/api/health` must return 200 within 5 minutes. Deploys run one at a time and are never cancelled midway.
+
+**Roll back:** Actions > Deploy > Run workflow, enter an older commit sha (or tag) as `ref`. It rebuilds and redeploys that commit. Only the 5 newest images are kept in ECR (lifecycle rule), so rebuilding is the dependable route.
+
+**Security notes**
+
+- No AWS access keys are stored in GitHub; the job gets 1-hour credentials by OIDC.
+- The role trust policy only accepts tokens for that repository and the `production` environment (a job that uses an environment carries the subject `repo:<repo>:environment:production`, not a branch subject), and the environment accepts only `main`. Other branches, forks and pull requests cannot assume the role.
+- The role can only push to the `360human-api` repository, run `AWS-RunShellScript` on instances tagged `Project=360human`, read command results and describe instances. It cannot touch the database, secrets, IAM or the network.
+- The account id appears nowhere in the repository.
+- Actions are pinned to full commit sha; update them deliberately.
+
 ## Teardown
 
 ```bash
 ./99-teardown.sh --yes
 ```
 
-Deletes the instance, Elastic IP, RDS instance (**no final snapshot, backups deleted**), subnet group, both secrets (no recovery window), ECR repository, log group, role and instance profile `360human-*`, security groups, subnets, route table, internet gateway and VPC. Finally check the console (EC2, RDS, Secrets Manager, ECR, VPC, Billing). If the VPC delete is refused because the database is still disappearing, run it again after a few minutes.
+Deletes the instance, Elastic IP, RDS instance (**no final snapshot, backups deleted**), subnet group, both secrets (no recovery window), ECR repository, log group, roles (`360human-ec2`, `360human-github-deploy`) and instance profile `360human-*`, security groups, subnets, route table, internet gateway and VPC. Finally check the console (EC2, RDS, Secrets Manager, ECR, VPC, Billing). If the VPC delete is refused because the database is still disappearing, run it again after a few minutes.
 
 ## KVKK note
 

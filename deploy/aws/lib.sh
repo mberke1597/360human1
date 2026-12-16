@@ -49,7 +49,7 @@ ec2_find() { # $1 subcommand, $2 query, $3 Name tag value, extra filters after
 # fpath <file>: path form the AWS CLI accepts for file:// on Windows (Git Bash) and Linux/macOS
 fpath() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
 
-DB_ID="$PROJECT-db"
+DB_ID="human360-db"            # RDS identifiers must start with a letter
 SECRET_DB="$PROJECT/db-password"
 SECRET_PEPPER="$PROJECT/auth-pepper"
 ECR_REPO="$PROJECT-api"

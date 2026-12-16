@@ -16,9 +16,15 @@ REGISTRY="$ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com"
 IMAGE="$REGISTRY/$ECR_REPO"
 state_set IMAGE "$IMAGE:latest"
 
-aws_ ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+# Log in through a throwaway Docker config: the Windows credential helper rejects the long ECR token
+# ("The stub received bad data"), and this way the token never lands in the user's own Docker config.
+DOCKER_CONFIG="$(mktemp -d)"; command -v cygpath >/dev/null && DOCKER_CONFIG="$(cygpath -m "$DOCKER_CONFIG")"; export DOCKER_CONFIG
+trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+AUTH="$(printf 'AWS:%s' "$(aws_ ecr get-login-password)" | base64 | tr -d '\n')"
+printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$REGISTRY" "$AUTH" > "$DOCKER_CONFIG/config.json"
+unset AUTH
 
-REPO_ROOT="$(cd "$HERE/../.." && pwd)"
+REPO_ROOT="$(cd "$HERE/../.." && { pwd -W 2>/dev/null || pwd; })"  # pwd -W: Windows path for docker.exe under Git Bash
 SHA="$(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo manual)"
 log "building linux/arm64 image (QEMU emulation of the small runtime stage is not needed: the SDK stage runs natively)"
 docker buildx build --platform linux/arm64 --provenance=false \

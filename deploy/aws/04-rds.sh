@@ -11,7 +11,7 @@ PG_MAJOR="${PG_MAJOR:-17}"
 SG_DB="$(state_get SG_DB)"; PRIV_A="$(state_get PRIVATE_SUBNET_A)"; PRIV_B="$(state_get PRIVATE_SUBNET_B)"
 [[ -n "$SG_DB" && -n "$PRIV_A" && -n "$PRIV_B" ]] || die "run 01-network.sh first"
 
-SUBNET_GROUP="$PROJECT-db-subnets"
+SUBNET_GROUP="human360-db-subnets"  # RDS names must start with a letter
 if ! aws_ rds describe-db-subnet-groups --db-subnet-group-name "$SUBNET_GROUP" >/dev/null 2>&1; then
   log "creating DB subnet group"
   aws_ rds create-db-subnet-group --db-subnet-group-name "$SUBNET_GROUP" --db-subnet-group-description "360human private subnets" \

@@ -22,7 +22,7 @@ JSON
 if ! aws_ iam get-role --role-name "$ROLE_NAME" >/dev/null 2>&1; then
   log "creating role $ROLE_NAME"
   aws_ iam create-role --role-name "$ROLE_NAME" --assume-role-policy-document "file://$(fpath "$STATE_DIR/trust.json")" \
-    --description "360human API instance" --tags "Key=$TAG_SPEC_KEY,Value=$TAG_SPEC_VAL" >/dev/null
+    --description "360human API instance" >/dev/null  # no --tags: the deploy role has no iam:TagRole/TagInstanceProfile
 fi
 aws_ iam attach-role-policy --role-name "$ROLE_NAME" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
 aws_ iam put-role-policy --role-name "$ROLE_NAME" --policy-name "$PROJECT-app" \
@@ -30,7 +30,7 @@ aws_ iam put-role-policy --role-name "$ROLE_NAME" --policy-name "$PROJECT-app" \
 
 if ! aws_ iam get-instance-profile --instance-profile-name "$ROLE_NAME" >/dev/null 2>&1; then
   log "creating instance profile $ROLE_NAME"
-  aws_ iam create-instance-profile --instance-profile-name "$ROLE_NAME" --tags "Key=$TAG_SPEC_KEY,Value=$TAG_SPEC_VAL" >/dev/null
+  aws_ iam create-instance-profile --instance-profile-name "$ROLE_NAME" >/dev/null  # no --tags: the deploy role has no iam:TagRole/TagInstanceProfile
 fi
 if [[ -z "$(aws_ iam get-instance-profile --instance-profile-name "$ROLE_NAME" --query 'InstanceProfile.Roles[].RoleName' --output text)" ]]; then
   aws_ iam add-role-to-instance-profile --instance-profile-name "$ROLE_NAME" --role-name "$ROLE_NAME"

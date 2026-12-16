@@ -29,7 +29,7 @@ if aws_ rds describe-db-instances --db-instance-identifier "$DB_ID" >/dev/null 2
   aws_ rds delete-db-instance --db-instance-identifier "$DB_ID" --skip-final-snapshot --delete-automated-backups >/dev/null
   aws_ rds wait db-instance-deleted --db-instance-identifier "$DB_ID"
 fi
-try aws_ rds delete-db-subnet-group --db-subnet-group-name "$PROJECT-db-subnets"
+try aws_ rds delete-db-subnet-group --db-subnet-group-name "human360-db-subnets"
 
 # 4. secrets, image repository, log group
 for S in "$SECRET_DB" "$SECRET_PEPPER"; do
@@ -53,6 +53,13 @@ if aws_ iam get-role --role-name "$ROLE_NAME" >/dev/null 2>&1; then
   try aws_ iam detach-role-policy --role-name "$ROLE_NAME" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
   try aws_ iam delete-role-policy --role-name "$ROLE_NAME" --policy-name "$PROJECT-app"
   aws_ iam delete-role --role-name "$ROLE_NAME"
+fi
+
+DEPLOY_ROLE="$PROJECT-github-deploy"
+if aws_ iam get-role --role-name "$DEPLOY_ROLE" >/dev/null 2>&1; then
+  log "deleting role $DEPLOY_ROLE"
+  try aws_ iam delete-role-policy --role-name "$DEPLOY_ROLE" --policy-name "$PROJECT-github-deploy"
+  aws_ iam delete-role --role-name "$DEPLOY_ROLE"
 fi
 
 # 6. network (security groups can lag behind the instance/database for a minute: retry)
