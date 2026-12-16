@@ -10,13 +10,17 @@ public interface IUserRepository
     /// <summary>Returns the user with this phone number, creating it when it does not exist (also under a concurrent call).</summary>
     Task<User> GetOrCreateAsync(string phoneNumber, DateTime nowUtc, CancellationToken ct = default);
 
-    /// <summary>Returns the user with this (normalised) e-mail address, creating it when it does not exist (also under a concurrent call).</summary>
-    Task<User> GetOrCreateByEmailAsync(string email, DateTime nowUtc, CancellationToken ct = default);
+    Task<User?> GetByEmailAsync(string email, CancellationToken ct = default);
+
+    /// <summary>Creates a password account. Null when a user with this (normalised) e-mail already exists (also under a concurrent call).</summary>
+    Task<User?> CreatePasswordUserAsync(string email, string fullName, string passwordHash, DateTime nowUtc, CancellationToken ct = default);
 
     /// <summary>
     /// The user of this Google account. Order: by <paramref name="sub"/>; else the user whose e-mail equals the (verified) Google e-mail,
     /// which gets the sub linked; else a new user. Null when the e-mail belongs to a user that is already linked to another Google account
     /// (nothing is linked or created: never sign into someone else's user because an address was handed over).
+    /// When that user is a password-only account (unverified e-mail) the password is removed and every session of it is revoked:
+    /// the verified Google owner wins.
     /// </summary>
     Task<User?> GetOrCreateByGoogleAsync(string sub, string email, DateTime nowUtc, CancellationToken ct = default);
 
@@ -78,14 +82,17 @@ public interface IElderAccessRepository
 
 public sealed record ElderAccessInfo(int ElderId, string ElderName, ElderRole Role);
 
-/// <summary>Delivers a sign-in code by e-mail (AWS SES in production, the log in Development).</summary>
-public interface IEmailCodeSender
+/// <summary>Slow, salted password hashing (PBKDF2). The implementation lives in Infrastructure.</summary>
+public interface IPasswordHasher
 {
-    /// <summary>False when no sender is configured: the endpoints answer 503 and create no code.</summary>
-    bool IsConfigured { get; }
+    /// <summary>"pbkdf2-sha256$iterations$salt$hash" with a fresh random salt.</summary>
+    string Hash(string password);
 
-    /// <summary>False when the e-mail could not be delivered.</summary>
-    Task<bool> SendAsync(string email, string code, CancellationToken ct = default);
+    /// <summary>
+    /// Constant-time check. A null or malformed <paramref name="storedHash"/> still does the full amount of work (against a dummy hash)
+    /// and returns false, so "no such user" and "wrong password" take the same time.
+    /// </summary>
+    bool Verify(string password, string? storedHash);
 }
 
 /// <summary>Verifies a Google ID token (signature, issuer, audience, expiry). Null when it is not valid.</summary>

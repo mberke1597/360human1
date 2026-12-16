@@ -136,12 +136,12 @@ internal sealed class FakeHumanApi : IHumanApi
     }
 
     public List<string> GoogleTokens { get; } = [];
-    public List<string> EmailCodeRequests { get; } = [];
-    public List<(string Email, string Code)> EmailVerifications { get; } = [];
+    public List<(string FullName, string Email, string Password)> Registrations { get; } = [];
+    public List<(string Email, string Password)> EmailSignIns { get; } = [];
     public List<(string FullName, string Phone)> ProfileUpdates { get; } = [];
     public Exception? GoogleFailure { get; set; }
-    public Exception? EmailRequestFailure { get; set; }
-    public Exception? EmailVerifyFailure { get; set; }
+    public Exception? RegisterFailure { get; set; }
+    public Exception? EmailSignInFailure { get; set; }
     public Exception? ProfileFailure { get; set; }
 
     public Task<AuthTokens> SignInWithGoogleAsync(string idToken, CancellationToken ct)
@@ -150,16 +150,16 @@ internal sealed class FakeHumanApi : IHumanApi
         return GoogleFailure is { } f ? Task.FromException<AuthTokens>(f) : Task.FromResult(Tokens);
     }
 
-    public Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct)
+    public Task<AuthTokens> RegisterWithEmailAsync(string fullName, string email, string password, CancellationToken ct)
     {
-        EmailCodeRequests.Add(email);
-        return EmailRequestFailure is { } f ? Task.FromException<CodeRequestInfo>(f) : Task.FromResult(new CodeRequestInfo(300, ResendAfterSeconds));
+        Registrations.Add((fullName, email, password));
+        return RegisterFailure is { } f ? Task.FromException<AuthTokens>(f) : Task.FromResult(Tokens);
     }
 
-    public Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct)
+    public Task<AuthTokens> SignInWithEmailAsync(string email, string password, CancellationToken ct)
     {
-        EmailVerifications.Add((email, code));
-        return EmailVerifyFailure is { } f ? Task.FromException<AuthTokens>(f) : Task.FromResult(Tokens);
+        EmailSignIns.Add((email, password));
+        return EmailSignInFailure is { } f ? Task.FromException<AuthTokens>(f) : Task.FromResult(Tokens);
     }
 
     public Task<AuthUser> UpdateProfileAsync(string fullName, string phone, CancellationToken ct)

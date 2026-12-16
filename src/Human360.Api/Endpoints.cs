@@ -73,6 +73,8 @@ public static class Endpoints
             title: "Bulunamadı", detail: result.Message),
         ResultStatus.ConsentRequired => Results.Problem(statusCode: StatusCodes.Status409Conflict,
             title: "Rıza gerekli", detail: result.Message),
+        ResultStatus.AlreadyExists => Results.Problem(statusCode: StatusCodes.Status409Conflict,
+            title: "Hesap zaten var", detail: result.Message),
         ResultStatus.Conflict => Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity,
             title: "Kayıt kimliği çakışması", detail: result.Message),
         ResultStatus.Unavailable => Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable,

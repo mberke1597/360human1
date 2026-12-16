@@ -30,8 +30,8 @@ public static class DependencyInjection
         services.AddSingleton<RequestThrottle>();
         services.AddScoped<RequestSignInCode>();
         services.AddScoped<VerifySignInCode>();
-        services.AddScoped<RequestEmailSignInCode>();
-        services.AddScoped<VerifyEmailSignInCode>();
+        services.AddScoped<RegisterWithEmail>();
+        services.AddScoped<SignInWithEmail>();
         services.AddScoped<SignInWithGoogle>();
         services.AddScoped<UpdateProfile>();
         services.AddScoped<RefreshSession>();

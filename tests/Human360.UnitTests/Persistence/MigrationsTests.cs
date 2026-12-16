@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Human360.Infrastructure.Persistence;
 using Human360.Infrastructure.Persistence.Migrations;
 using Microsoft.EntityFrameworkCore;
@@ -128,12 +128,25 @@ public class MigrationsTests
     }
 
     [Fact]
-    public void AddGoogleEmailSignIn_migration_is_the_newest_and_keeps_pending_codes_by_renaming()
+    public void AddPasswordSignIn_migration_is_the_newest_and_only_adds_two_nullable_user_columns()
+    {
+        using var db = CreateNpgsqlContext();
+        var id = typeof(Human360.Infrastructure.Persistence.Migrations.AddPasswordSignIn).GetCustomAttribute<MigrationAttribute>()!.Id;
+        var all = db.Database.GetMigrations().ToList();
+        Assert.Equal(id, all.Last());
+        Assert.True(all.IndexOf(id) > all.IndexOf(typeof(AddGoogleEmailSignIn).GetCustomAttribute<MigrationAttribute>()!.Id));
+        var u = db.Model.FindEntityType(typeof(Human360.Domain.Auth.User))!;
+        Assert.True(u.FindProperty("PasswordHash")!.IsNullable);
+        Assert.True(u.FindProperty("PasswordUpdatedAt")!.IsNullable);
+        Assert.Null(u.FindProperty("IsPasswordOnly"));
+    }
+
+    [Fact]
+    public void AddGoogleEmailSignIn_migration_keeps_pending_codes_by_renaming()
     {
         using var db = CreateNpgsqlContext();
         var id = typeof(AddGoogleEmailSignIn).GetCustomAttribute<MigrationAttribute>()!.Id;
         var all = db.Database.GetMigrations().ToList();
-        Assert.Equal(id, all.Last());
         Assert.True(all.IndexOf(id) > all.IndexOf(typeof(AddEldersConsents).GetCustomAttribute<MigrationAttribute>()!.Id));
 
         var user = db.Model.FindEntityType(typeof(Human360.Domain.Auth.User))!;

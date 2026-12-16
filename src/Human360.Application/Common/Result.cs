@@ -10,6 +10,8 @@ public enum ResultStatus
     /// <summary>Not signed in, or the credential (code, refresh token) is not valid.</summary>
     Unauthorized,
     RateLimited,
+    /// <summary>The account (e-mail address) already exists: 409.</summary>
+    AlreadyExists,
     /// <summary>The elder has no active explicit consent (KVKK): writes are refused with 409.</summary>
     ConsentRequired
 }
@@ -41,6 +43,7 @@ public sealed class Result<T>
     public static Result<T> NotFound(string message) => new(ResultStatus.NotFound, default, message, NoErrors);
     public static Result<T> Conflict(string message) => new(ResultStatus.Conflict, default, message, NoErrors);
     public static Result<T> ConsentRequired(string message) => new(ResultStatus.ConsentRequired, default, message, NoErrors);
+    public static Result<T> AlreadyExists(string message) => new(ResultStatus.AlreadyExists, default, message, NoErrors);
     public static Result<T> Unavailable(string message) => new(ResultStatus.Unavailable, default, message, NoErrors);
     public static Result<T> Unauthorized(string message) => new(ResultStatus.Unauthorized, default, message, NoErrors);
     public static Result<T> RateLimited(string message, int retryAfterSeconds) =>

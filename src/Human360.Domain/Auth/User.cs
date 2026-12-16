@@ -2,7 +2,7 @@ namespace Human360.Domain.Auth;
 
 /// <summary>
 /// A person who signs in. Identified by a Google account (<see cref="GoogleSub"/>), a verified e-mail address, or (development only)
-/// a verified phone number (E.164, see <see cref="Auth.PhoneNumber"/>); no password. A user can have several of these.
+/// a verified phone number (E.164, see <see cref="Auth.PhoneNumber"/>), or an e-mail address plus password (the address is NOT verified; see <see cref="LinkGoogle"/>). A user can have several of these.
 /// <see cref="ContactPhone"/> is what the person typed in the profile: unverified, never used to sign in.
 /// </summary>
 public sealed class User
@@ -28,6 +28,14 @@ public sealed class User
         return new User(createdAtUtc) { Email = email };
     }
 
+    /// <summary>A password account. The e-mail is unverified until the same address signs in with Google.</summary>
+    public static User FromPassword(string email, string fullName, string passwordHash, DateTime createdAtUtc)
+    {
+        if (EmailAddress.Normalise(email) != email) throw new ArgumentException("E-mail must be normalised.", nameof(email));
+        ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+        return new User(createdAtUtc) { Email = email, FullName = fullName, PasswordHash = passwordHash, PasswordUpdatedAt = createdAtUtc };
+    }
+
     public static User FromGoogle(string sub, string? email, DateTime createdAtUtc)
     {
         if (string.IsNullOrWhiteSpace(sub)) throw new ArgumentException("Google subject is required.", nameof(sub));
@@ -46,12 +54,22 @@ public sealed class User
     public string? ContactPhone { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    /// <summary>"pbkdf2-sha256$iterations$salt$hash" or null (no password sign-in). Never sent to a client.</summary>
+    public string? PasswordHash { get; private set; }
+    public DateTime? PasswordUpdatedAt { get; private set; }
+
+    /// <summary>True for an account that can sign in with a password and has no Google account: its e-mail is unverified.</summary>
+    public bool IsPasswordOnly => PasswordHash is not null && GoogleSub is null;
+
     public bool ProfileComplete => !string.IsNullOrWhiteSpace(FullName) && !string.IsNullOrWhiteSpace(ContactPhone);
 
+    /// <summary>Links the Google account (verified e-mail) and removes any password: the Google owner wins over whoever registered the address with a password.</summary>
     public void LinkGoogle(string sub, string? email)
     {
         GoogleSub = sub;
         if (Email is null) Email = email;
+        PasswordHash = null;
+        PasswordUpdatedAt = null;
     }
 
     public void SetEmail(string email) => Email = email;

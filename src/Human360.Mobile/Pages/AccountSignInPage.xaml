@@ -10,28 +10,15 @@
              NavigationPage.HasNavigationBar="False"
              BackgroundColor="{StaticResource Surface}">
 
-    <!-- Designs "Giriş" (Google or e-mail) and "Kodu yazın" (e-mail code). No password, no checkbox. -->
+    <!-- Design "Giriş": Google, or e-mail and password; the same page switches to "Hesap oluşturun". No code step. -->
     <ScrollView>
         <VerticalStackLayout x:Name="Root" Padding="24,16,24,28" Spacing="14">
-
-            <Button x:Name="BackButton"
-                    Text="←"
-                    FontSize="26"
-                    BackgroundColor="Transparent"
-                    TextColor="{StaticResource Ink}"
-                    HorizontalOptions="Start"
-                    MinimumWidthRequest="48" MinimumHeightRequest="48"
-                    Margin="-8,0,0,0"
-                    SemanticProperties.Description="Geri"
-                    Command="{Binding BackCommand}"
-                    IsVisible="{Binding IsCodeStep}" />
 
             <Label x:Name="Heading" Text="{Binding Title}" Style="{StaticResource TitleLabel}" Margin="0,12,0,0"
                    SemanticProperties.HeadingLevel="Level1" />
             <Label Text="{Binding Subtitle}" Style="{StaticResource BodyLabel}" />
 
-            <!-- Step 1: Google or e-mail -->
-            <VerticalStackLayout Spacing="12" Margin="0,12,0,0" IsVisible="{Binding IsChooseStep}">
+            <VerticalStackLayout Spacing="12" Margin="0,12,0,0">
                 <Border BackgroundColor="White" Stroke="{StaticResource Ink}" StrokeThickness="1.5" Padding="16,0" MinimumHeightRequest="60">
                     <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
                     <Border.GestureRecognizers>
@@ -44,27 +31,84 @@
                     <SemanticProperties.Description>Google ile devam et</SemanticProperties.Description>
                 </Border>
 
-                <VerticalStackLayout x:Name="EmailSection" Spacing="14">
                 <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12" Margin="0,4">
                     <BoxView Grid.Column="0" HeightRequest="1" Color="{StaticResource Peach}" VerticalOptions="Center" />
                     <Label Grid.Column="1" Text="veya" Style="{StaticResource CaptionLabel}" />
                     <BoxView Grid.Column="2" HeightRequest="1" Color="{StaticResource Peach}" VerticalOptions="Center" />
                 </Grid>
 
-                <Label Text="E-posta adresiniz" Style="{StaticResource SectionLabel}" />
-                <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
-                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
-                    <Entry x:Name="EmailEntry"
-                           Text="{Binding Email}"
-                           Placeholder="ad@ornek.com"
-                           Keyboard="Email"
-                           FontSize="19"
-                           TextColor="{StaticResource Ink}"
-                           MinimumHeightRequest="56"
-                           ReturnType="Done"
-                           SemanticProperties.Description="E-posta adresiniz" />
-                </Border>
-                <Button Text="E-postama kod gönder" Style="{StaticResource PrimaryButton}" Command="{Binding SendCodeCommand}" />
+                <VerticalStackLayout Spacing="14">
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding IsRegisterMode}">
+                        <Label Text="Adınız ve soyadınız" Style="{StaticResource SectionLabel}" />
+                        <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                            <Entry x:Name="NameEntry"
+                                   Text="{Binding FullName}"
+                                   Placeholder="Ayşe Demir"
+                                   Keyboard="Text"
+                                   FontSize="19"
+                                   TextColor="{StaticResource Ink}"
+                                   MinimumHeightRequest="56"
+                                   ReturnType="Next"
+                                   SemanticProperties.Description="Adınız ve soyadınız" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="E-posta adresiniz" Style="{StaticResource SectionLabel}" />
+                        <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                            <Entry x:Name="EmailEntry"
+                                   Text="{Binding Email}"
+                                   Placeholder="ad@ornek.com"
+                                   Keyboard="Email"
+                                   FontSize="19"
+                                   TextColor="{StaticResource Ink}"
+                                   MinimumHeightRequest="56"
+                                   ReturnType="Next"
+                                   SemanticProperties.Description="E-posta adresiniz" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Şifre" Style="{StaticResource SectionLabel}" />
+                        <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0,6,0" BackgroundColor="{StaticResource Surface}">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                <Entry x:Name="PasswordEntry"
+                                       Grid.Column="0"
+                                       Text="{Binding Password}"
+                                       IsPassword="{Binding IsPasswordHidden}"
+                                       Placeholder="{Binding PasswordHint}"
+                                       Keyboard="Default"
+                                       FontSize="19"
+                                       TextColor="{StaticResource Ink}"
+                                       MinimumHeightRequest="56"
+                                       ReturnType="Done"
+                                       SemanticProperties.Description="Şifre" />
+                                <Button Grid.Column="1"
+                                        Text="{Binding ShowPasswordText}"
+                                        Command="{Binding TogglePasswordCommand}"
+                                        BackgroundColor="Transparent"
+                                        TextColor="{StaticResource CoralText}"
+                                        FontFamily="FigtreeBold" FontSize="16"
+                                        MinimumWidthRequest="72" MinimumHeightRequest="48"
+                                        Padding="8,0"
+                                        VerticalOptions="Center"
+                                        SemanticProperties.Description="{Binding ShowPasswordDescription}" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <Button Text="{Binding SubmitText}" Style="{StaticResource PrimaryButton}" Command="{Binding SubmitCommand}" />
+
+                    <Button Text="{Binding SwitchText}" Command="{Binding SwitchModeCommand}"
+                            BackgroundColor="Transparent" TextColor="{StaticResource CoralText}"
+                            FontFamily="FigtreeBold" FontSize="17" MinimumHeightRequest="52" Padding="8,0"
+                            HorizontalOptions="Center" />
+
+                    <Label Text="{x:Static vm:AccountSignInViewModel.ForgotNote}" Style="{StaticResource CaptionLabel}"
+                           IsVisible="{Binding IsSignInMode}" HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
 
                 <Border BackgroundColor="{StaticResource Peach}" StrokeThickness="0" Padding="16" Margin="0,12,0,0">
@@ -76,42 +120,6 @@
                                 FontFamily="FigtreeBold" FontSize="16" MinimumHeightRequest="48" HorizontalOptions="Start" Padding="0" />
                     </VerticalStackLayout>
                 </Border>
-            </VerticalStackLayout>
-
-            <!-- Step 2: six digits and a keypad (same as the phone screen) -->
-            <VerticalStackLayout Spacing="12" Margin="0,12,0,0" IsVisible="{Binding IsCodeStep}">
-                <Grid ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="8" SemanticProperties.Description="{Binding CodeAccessibleText}">
-                    <Border Grid.Column="0" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[0].Text}" Style="{StaticResource CodeDigit}" /></Border>
-                    <Border Grid.Column="1" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[1].Text}" Style="{StaticResource CodeDigit}" /></Border>
-                    <Border Grid.Column="2" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[2].Text}" Style="{StaticResource CodeDigit}" /></Border>
-                    <Border Grid.Column="3" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[3].Text}" Style="{StaticResource CodeDigit}" /></Border>
-                    <Border Grid.Column="4" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[4].Text}" Style="{StaticResource CodeDigit}" /></Border>
-                    <Border Grid.Column="5" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[5].Text}" Style="{StaticResource CodeDigit}" /></Border>
-                </Grid>
-
-                <HorizontalStackLayout Spacing="6">
-                    <Label Text="Kod gelmedi mi?" Style="{StaticResource CaptionLabel}" VerticalOptions="Center" />
-                    <Button Text="{Binding ResendText}" Command="{Binding SendCodeCommand}"
-                            BackgroundColor="Transparent" TextColor="{StaticResource CoralText}"
-                            FontFamily="FigtreeBold" FontSize="16" MinimumHeightRequest="48" Padding="8,0" />
-                </HorizontalStackLayout>
-
-                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10" Margin="0,8,0,0">
-                    <Button Grid.Row="0" Grid.Column="0" Text="1" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="1" />
-                    <Button Grid.Row="0" Grid.Column="1" Text="2" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="2" />
-                    <Button Grid.Row="0" Grid.Column="2" Text="3" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="3" />
-                    <Button Grid.Row="1" Grid.Column="0" Text="4" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="4" />
-                    <Button Grid.Row="1" Grid.Column="1" Text="5" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="5" />
-                    <Button Grid.Row="1" Grid.Column="2" Text="6" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="6" />
-                    <Button Grid.Row="2" Grid.Column="0" Text="7" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="7" />
-                    <Button Grid.Row="2" Grid.Column="1" Text="8" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="8" />
-                    <Button Grid.Row="2" Grid.Column="2" Text="9" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="9" />
-                    <Button Grid.Row="3" Grid.Column="1" Text="0" Style="{StaticResource KeypadButton}" Command="{Binding AppendDigitCommand}" CommandParameter="0" />
-                    <Button Grid.Row="3" Grid.Column="2" Text="⌫" Style="{StaticResource KeypadButton}" BackgroundColor="{StaticResource Surface}"
-                            SemanticProperties.Description="Sil" Command="{Binding DeleteDigitCommand}" />
-                </Grid>
-
-                <Button Text="Devam et" Style="{StaticResource PrimaryButton}" Command="{Binding VerifyCommand}" Margin="0,8,0,0" />
             </VerticalStackLayout>
 
             <!-- Polite live region so TalkBack reads errors when they appear. -->

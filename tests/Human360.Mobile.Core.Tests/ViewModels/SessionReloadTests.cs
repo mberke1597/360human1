@@ -14,8 +14,8 @@ public class SessionReloadTests
         public Task<CodeRequestInfo> RequestCodeAsync(string phone, CancellationToken ct) => inner.RequestCodeAsync(phone, ct);
         public Task<AuthTokens> VerifyCodeAsync(string phone, string code, CancellationToken ct) => inner.VerifyCodeAsync(phone, code, ct);
         public Task<AuthTokens> SignInWithGoogleAsync(string idToken, CancellationToken ct) => inner.SignInWithGoogleAsync(idToken, ct);
-        public Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct) => inner.RequestEmailCodeAsync(email, ct);
-        public Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct) => inner.VerifyEmailCodeAsync(email, code, ct);
+        public Task<AuthTokens> RegisterWithEmailAsync(string fullName, string email, string password, CancellationToken ct) => inner.RegisterWithEmailAsync(fullName, email, password, ct);
+        public Task<AuthTokens> SignInWithEmailAsync(string email, string password, CancellationToken ct) => inner.SignInWithEmailAsync(email, password, ct);
         public Task<AuthUser> UpdateProfileAsync(string fullName, string phone, CancellationToken ct) => inner.UpdateProfileAsync(fullName, phone, ct);
         public Task<Me> GetMeAsync(CancellationToken ct) => inner.GetMeAsync(ct);
         public Task SignOutAsync(CancellationToken ct) => inner.SignOutAsync(ct);

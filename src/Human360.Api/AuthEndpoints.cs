@@ -6,8 +6,8 @@ namespace Human360.Api;
 public sealed record RequestCodeRequest(string? Phone);
 public sealed record VerifyCodeRequest(string? Phone, string? Code);
 public sealed record GoogleSignInRequest(string? IdToken);
-public sealed record RequestEmailCodeRequest(string? Email);
-public sealed record VerifyEmailCodeRequest(string? Email, string? Code);
+public sealed record RegisterEmailRequest(string? Email, string? Password, string? FullName);
+public sealed record EmailSignInRequest(string? Email, string? Password);
 public sealed record UpdateProfileRequest(string? FullName, string? Phone);
 public sealed record RefreshRequest(string? RefreshToken);
 
@@ -29,11 +29,12 @@ public static class AuthEndpoints
         auth.MapPost("/google", async (GoogleSignInRequest? request, HttpContext http, SignInWithGoogle useCase, CancellationToken ct) =>
             Endpoints.ToHttp(await useCase.ExecuteAsync(request?.IdToken, ClientKey(http), ct), Results.Ok));
 
-        auth.MapPost("/email/request-code", async (RequestEmailCodeRequest? request, HttpContext http, RequestEmailSignInCode useCase, CancellationToken ct) =>
-            Endpoints.ToHttp(await useCase.ExecuteAsync(request?.Email, ClientKey(http), ct), Results.Ok));
+        // E-mail + password. No "forgot password" (no mail sender): the contract says to sign in with Google.
+        auth.MapPost("/email/register", async (RegisterEmailRequest? request, HttpContext http, RegisterWithEmail useCase, CancellationToken ct) =>
+            Endpoints.ToHttp(await useCase.ExecuteAsync(request?.Email, request?.Password, request?.FullName, ClientKey(http), ct), Results.Ok));
 
-        auth.MapPost("/email/verify-code", async (VerifyEmailCodeRequest? request, HttpContext http, VerifyEmailSignInCode useCase, CancellationToken ct) =>
-            Endpoints.ToHttp(await useCase.ExecuteAsync(request?.Email, request?.Code, ClientKey(http), ct), Results.Ok));
+        auth.MapPost("/email/sign-in", async (EmailSignInRequest? request, HttpContext http, SignInWithEmail useCase, CancellationToken ct) =>
+            Endpoints.ToHttp(await useCase.ExecuteAsync(request?.Email, request?.Password, ClientKey(http), ct), Results.Ok));
 
         auth.MapPost("/refresh", async (RefreshRequest? request, RefreshSession useCase, CancellationToken ct) =>
             Endpoints.ToHttp(await useCase.ExecuteAsync(request?.RefreshToken, ct), Results.Ok));

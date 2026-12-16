@@ -32,12 +32,13 @@ public sealed class UserRepository(Human360DbContext db) : IUserRepository
         }
     }
 
-    public async Task<User> GetOrCreateByEmailAsync(string email, DateTime nowUtc, CancellationToken ct = default)
-    {
-        var existing = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
-        if (existing is not null) return existing;
+    public Task<User?> GetByEmailAsync(string email, CancellationToken ct = default) =>
+        db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email, ct);
 
-        var user = User.FromEmail(email, nowUtc);
+    public async Task<User?> CreatePasswordUserAsync(string email, string fullName, string passwordHash, DateTime nowUtc, CancellationToken ct = default)
+    {
+        if (await db.Users.AnyAsync(u => u.Email == email, ct)) return null;
+        var user = User.FromPassword(email, fullName, passwordHash, nowUtc);
         db.Users.Add(user);
         try
         {
@@ -46,8 +47,8 @@ public sealed class UserRepository(Human360DbContext db) : IUserRepository
         }
         catch (DbUpdateException)
         {
-            db.Entry(user).State = EntityState.Detached;
-            return await db.Users.FirstAsync(u => u.Email == email, ct);
+            db.Entry(user).State = EntityState.Detached; // a concurrent registration took the address (unique index)
+            return null;
         }
     }
 
@@ -60,6 +61,12 @@ public sealed class UserRepository(Human360DbContext db) : IUserRepository
         if (byEmail is not null)
         {
             if (byEmail.GoogleSub is not null) return null; // that address belongs to a user linked to another Google account
+            if (byEmail.IsPasswordOnly)
+            {
+                // The password account's e-mail was never verified; the verified Google owner takes over and every session of it ends.
+                foreach (var session in await db.Sessions.Where(x => x.UserId == byEmail.Id && x.RevokedAt == null).ToListAsync(ct))
+                    session.Revoke(nowUtc);
+            }
             byEmail.LinkGoogle(sub, email);
             try
             {
@@ -221,8 +228,9 @@ public sealed class ElderAccessRepository(Human360DbContext db) : IElderAccessRe
     public async Task<IReadOnlyList<ElderAccessInfo>> ListForUserAsync(int userId, CancellationToken ct = default) =>
         await db.ElderAccesses.AsNoTracking()
             .Where(a => a.UserId == userId)
-            .Join(db.Elders, a => a.ElderId, e => e.Id, (a, e) => new ElderAccessInfo(e.Id, e.FullName, a.Role))
-            .OrderBy(i => i.ElderId)
+            .Join(db.Elders, a => a.ElderId, e => e.Id, (a, e) => new { e.Id, e.FullName, a.Role })
+            .OrderBy(x => x.Id)
+            .Select(x => new ElderAccessInfo(x.Id, x.FullName, x.Role))
             .ToListAsync(ct);
 
     public async Task AddAsync(ElderAccess access, CancellationToken ct = default)

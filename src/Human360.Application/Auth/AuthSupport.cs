@@ -84,6 +84,21 @@ public sealed class RequestThrottle(TimeProvider clock)
         }
     }
 
+    /// <summary>True (with the wait) when the key already has <paramref name="limit"/> hits in the window. Counts nothing.</summary>
+    public bool IsFull(string key, int limit, TimeSpan window, out TimeSpan retryAfter)
+    {
+        retryAfter = TimeSpan.Zero;
+        if (!_hits.TryGetValue(key, out var queue)) return false;
+        var now = clock.GetUtcNow();
+        lock (queue)
+        {
+            while (queue.Count > 0 && now - queue.Peek() >= window) queue.Dequeue();
+            if (queue.Count < limit) return false;
+            retryAfter = window - (now - queue.Peek());
+            return true;
+        }
+    }
+
     /// <summary>Drops keys with no hit inside <paramref name="window"/>. Runs on its own every N calls; public so a test or timer can run it.</summary>
     public void Purge(DateTimeOffset now, TimeSpan window)
     {

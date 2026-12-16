@@ -119,6 +119,25 @@ public sealed class ConsentApiTests
     }
 
     [Fact]
+    public async Task Notice_consent_text_is_read_and_echoed_in_the_consent()
+    {
+        var (client, handler) = Create(req => req.RequestUri!.AbsolutePath.EndsWith("/consents")
+            ? FakeHttpMessageHandler.Json(HttpStatusCode.Created, ConsentJson)
+            : FakeHttpMessageHandler.Json(HttpStatusCode.OK,
+                """{ "version": "v1", "hash": "abc", "text": "T", "isDraft": true, "consentText": { "version": "c1", "hash": "ch1", "statement": "S", "purposes": [] } }"""));
+
+        var notice = await client.GetCurrentNoticeAsync(CancellationToken.None);
+        Assert.Equal(new NoticeConsentText("c1", "ch1"), notice.ConsentText);
+
+        await client.RecordConsentAsync(5,
+            new RecordConsentRequest(ConsentSubject.Elder, "v1", "abc", true, ConsentPurposes.Both, null, null, null,
+                notice.ConsentText!.Version, notice.ConsentText.Hash),
+            CancellationToken.None);
+        Assert.Contains("\"consentTextVersion\":\"c1\"", handler.Last.Body);
+        Assert.Contains("\"consentTextHash\":\"ch1\"", handler.Last.Body);
+    }
+
+    [Fact]
     public async Task GetConsents_and_withdraw_use_the_contract_paths()
     {
         var (client, handler) = Create(_ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, $"[{ConsentJson}]"));

@@ -1,4 +1,4 @@
-﻿using Human360.Application.Abstractions;
+using Human360.Application.Abstractions;
 using Human360.Application.Auth;
 using Human360.Application.Common;
 using Human360.Domain.Auth;
@@ -28,30 +28,13 @@ internal sealed class RecordingSender : ICodeSender
     }
 }
 
-internal sealed class RecordingEmailSender : IEmailCodeSender
-{
-    public Dictionary<string, string> Last { get; } = [];
-    public bool Available { get; set; } = true;
-    public bool Configured { get; set; } = true;
-    public int Count { get; private set; }
-    public bool IsConfigured => Configured;
-
-    public Task<bool> SendAsync(string email, string code, CancellationToken ct = default)
-    {
-        if (!Available) return Task.FromResult(false);
-        Last[email] = code;
-        Count++;
-        return Task.FromResult(true);
-    }
-}
-
 /// <summary>The sign-in use cases on the real repositories over the EF InMemory provider, with a controllable clock.</summary>
 internal sealed class AuthHarness : IDisposable
 {
     public const string Phone = PhoneNumber.Demo;
     public MutableClock Clock { get; } = new(new DateTimeOffset(2026, 12, 16, 10, 0, 0, TimeSpan.Zero));
     public RecordingSender Sender { get; } = new();
-    public RecordingEmailSender EmailSender { get; } = new();
+    public IPasswordHasher Hasher { get; } = new Pbkdf2PasswordHasher(1_000); // low cost: tests only
     public AuthOptions Options { get; }
     public Human360DbContext Db { get; }
     private readonly RequestThrottle _throttle;
@@ -69,8 +52,8 @@ internal sealed class AuthHarness : IDisposable
 
     public RequestSignInCode Request => new(new SignInCodeRepository(Db), Sender, _crypto, _throttle, Options, Clock);
     public VerifySignInCode Verify => new(new SignInCodeRepository(Db), new UserRepository(Db), new SessionRepository(Db), _crypto, _throttle, Options, Clock);
-    public RequestEmailSignInCode EmailRequest => new(new SignInCodeRepository(Db), EmailSender, _crypto, _throttle, Options, Clock);
-    public VerifyEmailSignInCode EmailVerify => new(new SignInCodeRepository(Db), new UserRepository(Db), new SessionRepository(Db), _crypto, _throttle, Options, Clock);
+    public RegisterWithEmail Register => new(new UserRepository(Db), new SessionRepository(Db), Hasher, _crypto, _throttle, Options, Clock);
+    public SignInWithEmail EmailSignIn => new(new UserRepository(Db), new SessionRepository(Db), Hasher, _crypto, _throttle, Options, Clock);
     public UpdateProfile Profile => new(new UserRepository(Db));
     public SignInWithGoogle Google(IGoogleTokenVerifier verifier) =>
         new(verifier, new UserRepository(Db), new SessionRepository(Db), _crypto, _throttle, Options, Clock);

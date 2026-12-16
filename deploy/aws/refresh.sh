@@ -5,7 +5,7 @@ set -euo pipefail
 cd /opt/360human
 # shellcheck disable=SC1091
 source ./config.env      # REGION, IMAGE, DB_HOST, SITE_ADDRESS, ALLOW_LOG_CODES, REQUIRE_HTTPS, ALLOWED_HOSTS, SECRET_DB, SECRET_PEPPER
-#   optional: GOOGLE_CLIENT_ID_0, EMAIL_FROM, PHONE_SIGNIN_ENABLED, DEMO_SEED
+#   optional: GOOGLE_CLIENT_ID_0, PHONE_SIGNIN_ENABLED, DEMO_SEED
 
 get() { aws secretsmanager get-secret-value --region "$REGION" --secret-id "$1" --query SecretString --output text; }
 DB_PASSWORD="$(get "$SECRET_DB")"
@@ -21,7 +21,6 @@ umask 077
   echo "REQUIRE_HTTPS=$REQUIRE_HTTPS"
   # Optional keys of config.env (not secrets). Google: the WEB OAuth client id (the app's serverClientId, D75).
   echo "GOOGLE_CLIENT_ID_0=${GOOGLE_CLIENT_ID_0:-26892628693-n99cajbggvkbfkb096kol0pv3pqgv2e7.apps.googleusercontent.com}"
-  echo "EMAIL_FROM=${EMAIL_FROM:-}"          # a verified SES identity, e.g. giris@360human.app; empty = e-mail sign-in off (503)
   echo "PHONE_SIGNIN_ENABLED=${PHONE_SIGNIN_ENABLED:-false}"
   echo "DEMO_SEED=${DEMO_SEED:-false}"
   # Passwords are letters and digits only (03-secrets.sh), so no quoting problems.

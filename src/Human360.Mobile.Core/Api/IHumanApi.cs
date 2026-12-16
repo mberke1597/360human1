@@ -57,11 +57,11 @@ public interface IHumanApi
     /// <summary>POST /api/auth/google. 401/503 come back as <see cref="ApiSignInException"/> with the server's Turkish text.</summary>
     Task<AuthTokens> SignInWithGoogleAsync(string idToken, CancellationToken ct);
 
-    /// <summary>POST /api/auth/email/request-code. A bad address is an <see cref="ApiValidationException"/> (field "email").</summary>
-    Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct);
+    /// <summary>POST /api/auth/email/register. 400 is an <see cref="ApiValidationException"/> (fields email, password, fullName); 409 an <see cref="ApiSignInException"/> with the server text.</summary>
+    Task<AuthTokens> RegisterWithEmailAsync(string fullName, string email, string password, CancellationToken ct);
 
-    /// <summary>POST /api/auth/email/verify-code. A wrong code is an <see cref="ApiValidationException"/> (field "code").</summary>
-    Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct);
+    /// <summary>POST /api/auth/email/sign-in. 401 ("E-posta veya şifre hatalı.") is an <see cref="ApiSignInException"/>; 429 an <see cref="ApiRateLimitedException"/>.</summary>
+    Task<AuthTokens> SignInWithEmailAsync(string email, string password, CancellationToken ct);
 
     /// <summary>PUT /api/me/profile. Field errors on "fullName" and "phone".</summary>
     Task<AuthUser> UpdateProfileAsync(string fullName, string phone, CancellationToken ct);

@@ -41,8 +41,8 @@ internal sealed record RefreshBody(string RefreshToken);
 
 internal sealed record GoogleSignInBody(string IdToken);
 
-internal sealed record EmailRequestBody(string Email);
+internal sealed record EmailRegisterBody(string Email, string Password, string FullName);
 
-internal sealed record EmailVerifyBody(string Email, string Code);
+internal sealed record EmailSignInBody(string Email, string Password);
 
 internal sealed record ProfileBody(string FullName, string Phone);

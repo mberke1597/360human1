@@ -18,7 +18,6 @@ services:
       Auth__AllowLogCodesInProduction: "${ALLOW_LOG_CODES}"
       # Real sign-in (D73). Not secrets: values come from config.env via refresh.sh. Google audience = the WEB client id.
       Auth__Google__ClientIds__0: "${GOOGLE_CLIENT_ID_0:-}"
-      Auth__Email__From: "${EMAIL_FROM:-}"
       # Phone+code sign-in is development only. Stays on while the demo log codes are on; set PHONE_SIGNIN_ENABLED=false
       # (and ALLOW_LOG_CODES=false) in config.env once Google/e-mail sign-in works.
       Auth__PhoneSignIn__Enabled: "${PHONE_SIGNIN_ENABLED:-false}"

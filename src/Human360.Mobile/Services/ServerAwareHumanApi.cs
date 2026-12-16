@@ -54,11 +54,11 @@ public sealed class ServerAwareHumanApi : IHumanApi
     public Task<AuthTokens> SignInWithGoogleAsync(string idToken, CancellationToken ct) =>
         _client.SignInWithGoogleAsync(idToken, ct);
 
-    public Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct) =>
-        _client.RequestEmailCodeAsync(email, ct);
+    public Task<AuthTokens> RegisterWithEmailAsync(string fullName, string email, string password, CancellationToken ct) =>
+        _client.RegisterWithEmailAsync(fullName, email, password, ct);
 
-    public Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct) =>
-        _client.VerifyEmailCodeAsync(email, code, ct);
+    public Task<AuthTokens> SignInWithEmailAsync(string email, string password, CancellationToken ct) =>
+        _client.SignInWithEmailAsync(email, password, ct);
 
     public Task<AuthUser> UpdateProfileAsync(string fullName, string phone, CancellationToken ct) =>
         _client.UpdateProfileAsync(fullName, phone, ct);

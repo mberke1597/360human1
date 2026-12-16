@@ -12,7 +12,10 @@ public enum ElderConsentStatus
 public sealed record ElderListItem(int Id, string DisplayName, int? BirthYear, string Role, ElderConsentStatus ConsentStatus);
 
 /// <summary>GET /api/notices/current. A consent must send back <see cref="Version"/> and <see cref="Hash"/>.</summary>
-public sealed record Notice(string Version, string Hash, string Text, bool IsDraft);
+public sealed record Notice(string Version, string Hash, string Text, bool IsDraft, NoticeConsentText? ConsentText = null);
+
+/// <summary>The versioned consent statement inside the notice. A consent must send back its version and hash.</summary>
+public sealed record NoticeConsentText(string Version, string Hash);
 
 public enum ConsentSubject
 {
@@ -44,7 +47,9 @@ public sealed record RecordConsentRequest(
     IReadOnlyList<string> Purposes,
     string? RepresentativeName,
     string? RepresentativeRelation,
-    bool? AttestationConfirmed);
+    bool? AttestationConfirmed,
+    string? ConsentTextVersion = null,
+    string? ConsentTextHash = null);
 
 /// <summary>One consent record (append-only on the server).</summary>
 public sealed record ConsentRecord(

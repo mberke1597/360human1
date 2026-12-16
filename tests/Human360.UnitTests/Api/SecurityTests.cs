@@ -1,4 +1,4 @@
-﻿using Human360.UnitTests.Auth;
+using Human360.UnitTests.Auth;
 using Microsoft.Extensions.Configuration;
 using System.Net;
 using System.Net.Http.Json;
@@ -15,7 +15,7 @@ namespace Human360.UnitTests.Api;
 internal static class TestApi
 {
     public static WebApplicationFactory<Program> Create(string environment = "Production",
-        IDictionary<string, string>? settings = null, bool seed = true, bool requireHttps = false, bool captureEmail = true)
+        IDictionary<string, string>? settings = null, bool seed = true, bool requireHttps = false)
     {
         var all = new Dictionary<string, string>
         {
@@ -45,11 +45,6 @@ internal static class TestApi
             {
                 services.AddSingleton<CapturingCodeSender>();
                 services.AddSingleton<Human360.Infrastructure.Persistence.IGoogleSigningKeyProvider>(new TestGoogle.KeyProvider());
-                if (captureEmail)
-                {
-                    services.AddSingleton<RecordingEmailSender>();
-                    services.AddSingleton<Human360.Application.Abstractions.IEmailCodeSender>(sp => sp.GetRequiredService<RecordingEmailSender>());
-                }
                 services.AddSingleton<Human360.Application.Abstractions.ICodeSender>(sp => sp.GetRequiredService<CapturingCodeSender>());
             });
         });

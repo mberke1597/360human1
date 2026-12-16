@@ -105,15 +105,15 @@ public sealed class HumanApiClient(HttpClient http) : IHumanApi
         return await ExecuteSignInAsync(message, HumanApiJsonContext.Default.AuthTokens, ct);
     }
 
-    public async Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct)
+    public async Task<AuthTokens> RegisterWithEmailAsync(string fullName, string email, string password, CancellationToken ct)
     {
-        using var message = Post("api/auth/email/request-code", JsonContent.Create(new EmailRequestBody(email), HumanApiJsonContext.Default.EmailRequestBody));
-        return await ExecuteSignInAsync(message, HumanApiJsonContext.Default.CodeRequestInfo, ct);
+        using var message = Post("api/auth/email/register", JsonContent.Create(new EmailRegisterBody(email, password, fullName), HumanApiJsonContext.Default.EmailRegisterBody));
+        return await ExecuteSignInAsync(message, HumanApiJsonContext.Default.AuthTokens, ct);
     }
 
-    public async Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct)
+    public async Task<AuthTokens> SignInWithEmailAsync(string email, string password, CancellationToken ct)
     {
-        using var message = Post("api/auth/email/verify-code", JsonContent.Create(new EmailVerifyBody(email, code), HumanApiJsonContext.Default.EmailVerifyBody));
+        using var message = Post("api/auth/email/sign-in", JsonContent.Create(new EmailSignInBody(email, password), HumanApiJsonContext.Default.EmailSignInBody));
         return await ExecuteSignInAsync(message, HumanApiJsonContext.Default.AuthTokens, ct);
     }
 
@@ -127,12 +127,12 @@ public sealed class HumanApiClient(HttpClient http) : IHumanApi
         return await ExecuteAsync(message, HumanApiJsonContext.Default.AuthUser, ct);
     }
 
-    /// <summary>Sign-in calls: a 401 or 503 here is not "session expired" or "unreachable"; the server's own Turkish text is kept.</summary>
+    /// <summary>Sign-in calls: a 401, 409 (account exists) or 503 here is not "session expired" or "unreachable"; the server's own Turkish text is kept.</summary>
     private async Task<T> ExecuteSignInAsync<T>(HttpRequestMessage request, JsonTypeInfo<T> typeInfo, CancellationToken ct)
     {
         using HttpResponseMessage response = await SendAsync(request, ct);
         if (response.IsSuccessStatusCode) return await ReadBodyAsync(response, typeInfo, ct);
-        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.ServiceUnavailable)
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.ServiceUnavailable or HttpStatusCode.Conflict)
         {
             var notConfigured = response.StatusCode == HttpStatusCode.ServiceUnavailable;
             throw new ApiSignInException(

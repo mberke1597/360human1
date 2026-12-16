@@ -57,6 +57,8 @@ public sealed class Human360DbContext(DbContextOptions<Human360DbContext> option
             u.Property(x => x.GoogleSub).HasMaxLength(255);
             u.Property(x => x.FullName).HasMaxLength(User.NameMaxLength);
             u.Property(x => x.ContactPhone).HasMaxLength(16);
+            u.Property(x => x.PasswordHash).HasMaxLength(200);
+            u.Ignore(x => x.IsPasswordOnly);
             u.Ignore(x => x.ProfileComplete);
             // Unique, nullable: PostgreSQL allows many NULLs under a unique index.
             u.HasIndex(x => x.PhoneNumber).IsUnique();

@@ -28,7 +28,12 @@ public static class AuthMessages
 {
     public const string PhoneInvalid = "Geçerli bir cep telefonu numarası girin (ör. 0555 000 00 00).";
     public const string EmailInvalid = "Geçerli bir e-posta adresi girin.";
-    public const string EmailNotConfigured = "E-posta ile giriş henüz yapılandırılmadı.";
+    public const string PasswordTooShort = "Şifre en az 8 karakter olmalı.";
+    public const string PasswordTooLong = "Şifre en fazla 128 karakter olabilir.";
+    public const string PasswordBlank = "Şifre boşluklardan oluşamaz.";
+    public const string PasswordIsEmail = "Şifre e-posta adresiniz olamaz.";
+    public const string AccountExists = "Bu e-posta ile zaten bir hesap var. Giriş yapın.";
+    public const string SignInFailed = "E-posta veya şifre hatalı.";
     public const string GoogleNotConfigured = "Google ile giriş henüz yapılandırılmadı.";
     public const string GoogleTokenMissing = "Google kimlik belirteci gerekli.";
     public const string GoogleFailed = "Google ile giriş doğrulanamadı.";
@@ -84,46 +89,6 @@ public sealed class VerifySignInCode(
     }
 }
 
-/// <summary>Step 1 (e-mail): create a one-time code for an e-mail address and hand it to <see cref="IEmailCodeSender"/>.</summary>
-public sealed class RequestEmailSignInCode(
-    ISignInCodeRepository codes, IEmailCodeSender sender, AuthCrypto crypto, RequestThrottle throttle, AuthOptions options, TimeProvider clock)
-{
-    public async Task<Result<CodeRequested>> ExecuteAsync(string? email, string clientKey, CancellationToken ct = default)
-    {
-        var normalised = EmailAddress.Normalise(email);
-        if (normalised is null)
-            return Result<CodeRequested>.Invalid(new Dictionary<string, string[]> { ["email"] = [AuthMessages.EmailInvalid] });
-        if (!sender.IsConfigured) return Result<CodeRequested>.Unavailable(AuthMessages.EmailNotConfigured);
-
-        return await CodeFlow.RequestAsync(SignInIdentifierKind.Email, normalised, "email-code-ip", clientKey,
-            (id, code, token) => sender.SendAsync(id, code, token), codes, crypto, throttle, options, clock, ct);
-    }
-}
-
-/// <summary>Step 2 (e-mail): check the code; on success find or create the user by e-mail and start a session.</summary>
-public sealed class VerifyEmailSignInCode(
-    ISignInCodeRepository codes, IUserRepository users, ISessionRepository sessions,
-    AuthCrypto crypto, RequestThrottle throttle, AuthOptions options, TimeProvider clock)
-{
-    public async Task<Result<SessionTokens>> ExecuteAsync(string? email, string? code, string clientKey, CancellationToken ct = default)
-    {
-        var errors = new ValidationErrors();
-        var normalised = EmailAddress.Normalise(email);
-        if (normalised is null) errors.Add("email", AuthMessages.EmailInvalid);
-        var digits = CodeFlow.ValidateCode(code, errors);
-        if (errors.Any) return Result<SessionTokens>.Invalid(errors.ToDictionary());
-
-        var now = clock.GetUtcNow().UtcDateTime;
-        var failure = await CodeFlow.CheckAsync(normalised!, digits!, "email-verify-ip", clientKey, codes, crypto, throttle, options, clock, ct);
-        if (failure is not null) return failure;
-
-        var user = await users.GetOrCreateByEmailAsync(normalised!, now, ct);
-        var tokens = SessionFactory.Start(user, crypto, options, now, out var session);
-        await sessions.AddAsync(session, ct);
-        return Result<SessionTokens>.Ok(tokens);
-    }
-}
-
 /// <summary>Sign in with a Google ID token (obtained by the app with the WEB client id as serverClientId).</summary>
 public sealed class SignInWithGoogle(
     IGoogleTokenVerifier verifier, IUserRepository users, ISessionRepository sessions,
@@ -164,8 +129,7 @@ public sealed class UpdateProfile(IUserRepository users)
         var errors = new ValidationErrors();
         var name = fullName is null ? null : string.Join(' ', fullName.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         if (string.IsNullOrEmpty(name)) errors.Add("fullName", AuthMessages.NameMissing);
-        else if (name.Length < User.NameMinLength || name.Length > User.NameMaxLength || name.Any(char.IsControl))
-            errors.Add("fullName", AuthMessages.NameInvalid);
+        else if (!PersonName.IsValid(name)) errors.Add("fullName", AuthMessages.NameInvalid);
         var normalised = PhoneNumber.Normalise(phone);
         if (string.IsNullOrWhiteSpace(phone)) errors.Add("phone", AuthMessages.PhoneMissing);
         else if (normalised is null) errors.Add("phone", AuthMessages.PhoneInvalid);

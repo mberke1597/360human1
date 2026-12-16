@@ -15,8 +15,8 @@ public class SessionViewModelTests
         public Task<CodeRequestInfo> RequestCodeAsync(string phone, CancellationToken ct) => _inner.RequestCodeAsync(phone, ct);
         public Task<AuthTokens> VerifyCodeAsync(string phone, string code, CancellationToken ct) => _inner.VerifyCodeAsync(phone, code, ct);
         public Task<AuthTokens> SignInWithGoogleAsync(string idToken, CancellationToken ct) => _inner.SignInWithGoogleAsync(idToken, ct);
-        public Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct) => _inner.RequestEmailCodeAsync(email, ct);
-        public Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct) => _inner.VerifyEmailCodeAsync(email, code, ct);
+        public Task<AuthTokens> RegisterWithEmailAsync(string fullName, string email, string password, CancellationToken ct) => _inner.RegisterWithEmailAsync(fullName, email, password, ct);
+        public Task<AuthTokens> SignInWithEmailAsync(string email, string password, CancellationToken ct) => _inner.SignInWithEmailAsync(email, password, ct);
         public Task<AuthUser> UpdateProfileAsync(string fullName, string phone, CancellationToken ct) => _inner.UpdateProfileAsync(fullName, phone, ct);
         public Task<Me> GetMeAsync(CancellationToken ct) => _inner.GetMeAsync(ct);
         public Task SignOutAsync(CancellationToken ct) => _inner.SignOutAsync(ct);

@@ -360,13 +360,14 @@ public sealed partial class ConsentFlowViewModel : ObservableObject
         {
             var request = new RecordConsentRequest(
                 Subject, notice.Version, notice.Hash, NoticeAcknowledged: true, ConsentPurposes.Both,
-                repName, repRelation, attestation);
+                repName, repRelation, attestation,
+                notice.ConsentText?.Version, notice.ConsentText?.Hash);
             await _api.RecordConsentAsync(elderId, request, CancellationToken.None);
             ConsentRecorded = true;
             await RefreshDirectoryAsync();
             Step = ConsentFlowStep.Done;
         }
-        catch (ApiValidationException ex) when (ex.Errors.ContainsKey("noticeVersion"))
+        catch (ApiValidationException ex) when (ex.Errors.ContainsKey("noticeVersion") || ex.Errors.ContainsKey("consentTextVersion"))
         {
             // The notice changed since it was shown: show the new one again, nothing was recorded.
             NoticeAcknowledged = false;

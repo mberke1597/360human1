@@ -197,15 +197,14 @@ public class GoogleSignInUseCaseTests
 
 internal static class EmailHelpers
 {
+    public const string Password = "correct horse 42";
+
     public static async Task<SessionTokens> SignIn(AuthHarness h, string email, string ip = "1.1.1.1")
     {
-        Assert.Equal(ResultStatus.Ok, (await h.EmailRequest.ExecuteAsync(email, ip)).Status);
-        var verified = await h.EmailVerify.ExecuteAsync(email, h.EmailSender.Last[EmailAddress.Normalise(email)!], ip);
-        Assert.Equal(ResultStatus.Ok, verified.Status);
-        return verified.Value!;
+        var r = await h.Register.ExecuteAsync(email, Password, "Test Kişi", ip);
+        Assert.Equal(ResultStatus.Ok, r.Status);
+        return r.Value!;
     }
-
-    public static string Wrong(string right) => right == "000000" ? "111111" : "000000";
 }
 
 public class EmailAddressTests
@@ -237,222 +236,6 @@ public class EmailAddressTests
 
     [Fact]
     public void Mask_hides_the_local_part() => Assert.Equal("a***@example.com", EmailAddress.Mask("ayse@example.com"));
-}
-
-public class EmailCodeUseCaseTests
-{
-    [Fact]
-    public async Task Sends_a_six_digit_code_to_the_normalised_address_and_never_returns_it()
-    {
-        using var h = new AuthHarness();
-        var r = await h.EmailRequest.ExecuteAsync("  Ayse@Example.com ", "ip");
-
-        Assert.Equal(ResultStatus.Ok, r.Status);
-        Assert.Equal(300, r.Value!.ExpiresInSeconds);
-        Assert.Matches(@"^\d{6}$", h.EmailSender.Last["ayse@example.com"]);
-        Assert.DoesNotContain(h.EmailSender.Last["ayse@example.com"], JsonSerializer.Serialize(r.Value));
-    }
-
-    [Fact]
-    public async Task The_code_is_stored_only_as_a_keyed_hash_of_kind_email()
-    {
-        using var h = new AuthHarness();
-        await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-        var row = Assert.Single(h.Db.SignInCodes);
-        Assert.Equal(SignInIdentifierKind.Email, row.Kind);
-        Assert.Equal("a@example.com", row.Identifier);
-        Assert.DoesNotContain(h.EmailSender.Last["a@example.com"], row.CodeHash);
-        Assert.Equal(64, row.CodeHash.Length);
-    }
-
-    [Theory]
-    [InlineData("nope")]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Invalid_address_is_400_on_email(string? email)
-    {
-        using var h = new AuthHarness();
-        var r = await h.EmailRequest.ExecuteAsync(email, "ip");
-        Assert.Equal(ResultStatus.Invalid, r.Status);
-        Assert.Contains("email", r.Errors.Keys);
-        Assert.Equal(0, h.EmailSender.Count);
-    }
-
-    [Fact]
-    public async Task Unconfigured_sender_is_503_and_creates_no_code()
-    {
-        using var h = new AuthHarness();
-        h.EmailSender.Configured = false;
-        var r = await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-        Assert.Equal(ResultStatus.Unavailable, r.Status);
-        Assert.Equal("E-posta ile giriş henüz yapılandırılmadı.", r.Message);
-        Assert.Empty(h.Db.SignInCodes);
-    }
-
-    [Fact]
-    public async Task A_failed_delivery_is_503_and_creates_no_code()
-    {
-        using var h = new AuthHarness();
-        h.EmailSender.Available = false;
-        Assert.Equal(ResultStatus.Unavailable, (await h.EmailRequest.ExecuteAsync("a@example.com", "ip")).Status);
-        Assert.Empty(h.Db.SignInCodes);
-    }
-
-    [Fact]
-    public async Task Sign_in_creates_the_user_once_and_normalisation_maps_to_the_same_user()
-    {
-        using var h = new AuthHarness();
-        var first = await EmailHelpers.SignIn(h, "Ayse@Example.com");
-        var second = await EmailHelpers.SignIn(h, " ayse@example.com ");
-
-        Assert.Equal(first.User.Id, second.User.Id);
-        Assert.Equal("ayse@example.com", first.User.Email);
-        Assert.False(first.User.ProfileComplete);
-        Assert.Single(h.Db.Users);
-    }
-
-    [Fact]
-    public async Task The_code_works_once()
-    {
-        using var h = new AuthHarness();
-        await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-        var code = h.EmailSender.Last["a@example.com"];
-        Assert.Equal(ResultStatus.Ok, (await h.EmailVerify.ExecuteAsync("a@example.com", code, "ip")).Status);
-        Assert.Equal(ResultStatus.Invalid, (await h.EmailVerify.ExecuteAsync("a@example.com", code, "ip")).Status);
-    }
-
-    [Fact]
-    public async Task A_code_for_one_address_does_not_work_for_another()
-    {
-        using var h = new AuthHarness();
-        await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-        var r = await h.EmailVerify.ExecuteAsync("b@example.com", h.EmailSender.Last["a@example.com"], "ip");
-        Assert.Equal(ResultStatus.Invalid, r.Status);
-        Assert.Equal(AuthMessages.CodeWrong, r.Errors["code"][0]);
-    }
-
-    [Fact]
-    public async Task An_email_code_cannot_sign_in_by_phone_and_the_reverse()
-    {
-        using var h = new AuthHarness();
-        await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-        await h.Request.ExecuteAsync(AuthHarness.Phone, "ip");
-        Assert.Equal(ResultStatus.Invalid, (await h.Verify.ExecuteAsync(AuthHarness.Phone, h.EmailSender.Last["a@example.com"], "ip")).Status);
-        Assert.Equal(ResultStatus.Invalid, (await h.EmailVerify.ExecuteAsync("a@example.com", h.Sender.Last[AuthHarness.Phone], "ip")).Status);
-    }
-
-    [Fact]
-    public async Task Five_wrong_tries_lock_the_code_even_for_the_right_one()
-    {
-        using var h = new AuthHarness(o => o with { FailedVerifiesPerPhonePerHour = 100 });
-        await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-        var right = h.EmailSender.Last["a@example.com"];
-        for (var i = 0; i < SignInCode.MaxAttempts; i++)
-            Assert.Equal(ResultStatus.Invalid, (await h.EmailVerify.ExecuteAsync("a@example.com", EmailHelpers.Wrong(right), "ip")).Status);
-
-        var r = await h.EmailVerify.ExecuteAsync("a@example.com", right, "ip");
-        Assert.Equal(AuthMessages.CodeLocked, r.Errors["code"][0]);
-    }
-
-    [Fact]
-    public async Task The_code_expires_after_five_minutes()
-    {
-        using var h = new AuthHarness();
-        await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-        var right = h.EmailSender.Last["a@example.com"];
-        h.Clock.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
-        var r = await h.EmailVerify.ExecuteAsync("a@example.com", right, "ip");
-        Assert.Equal(AuthMessages.CodeExpired, r.Errors["code"][0]);
-    }
-
-    [Fact]
-    public async Task A_new_code_replaces_the_old_one()
-    {
-        using var h = new AuthHarness();
-        await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-        var first = h.EmailSender.Last["a@example.com"];
-        await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-        var second = h.EmailSender.Last["a@example.com"];
-        if (first != second)
-            Assert.Equal(ResultStatus.Invalid, (await h.EmailVerify.ExecuteAsync("a@example.com", first, "ip")).Status);
-        Assert.Equal(ResultStatus.Ok, (await h.EmailVerify.ExecuteAsync("a@example.com", second, "ip")).Status);
-    }
-
-    [Fact]
-    public async Task Cumulative_failure_cap_blocks_verify_and_new_codes_for_the_address()
-    {
-        using var h = new AuthHarness(o => o with { FailedVerifiesPerPhonePerHour = 6, CodesPerPhonePerHour = 50 });
-        for (var round = 0; round < 2; round++)
-        {
-            await h.EmailRequest.ExecuteAsync("a@example.com", "ip");
-            var wrong = EmailHelpers.Wrong(h.EmailSender.Last["a@example.com"]);
-            for (var i = 0; i < 3; i++) await h.EmailVerify.ExecuteAsync("a@example.com", wrong, $"ip{round}{i}");
-        }
-        var right = h.EmailSender.Last["a@example.com"];
-        Assert.Equal(ResultStatus.RateLimited, (await h.EmailVerify.ExecuteAsync("a@example.com", right, "ipX")).Status);
-        Assert.Equal(ResultStatus.RateLimited, (await h.EmailRequest.ExecuteAsync("a@example.com", "ipY")).Status);
-    }
-
-    [Fact]
-    public async Task Codes_per_address_per_hour_are_capped()
-    {
-        using var h = new AuthHarness(o => o with { CodesPerPhonePerHour = 2 });
-        Assert.Equal(ResultStatus.Ok, (await h.EmailRequest.ExecuteAsync("a@example.com", "ip1")).Status);
-        Assert.Equal(ResultStatus.Ok, (await h.EmailRequest.ExecuteAsync("a@example.com", "ip2")).Status);
-        var third = await h.EmailRequest.ExecuteAsync("a@example.com", "ip3");
-        Assert.Equal(ResultStatus.RateLimited, third.Status);
-        Assert.True(third.RetryAfterSeconds > 0);
-    }
-
-    [Fact]
-    public async Task Resend_cooldown_applies()
-    {
-        using var h = new AuthHarness(o => o with { ResendCooldown = TimeSpan.FromSeconds(30) });
-        Assert.Equal(ResultStatus.Ok, (await h.EmailRequest.ExecuteAsync("a@example.com", "ip")).Status);
-        Assert.Equal(ResultStatus.RateLimited, (await h.EmailRequest.ExecuteAsync("a@example.com", "ip")).Status);
-    }
-
-    [Fact]
-    public async Task Per_ip_limits_apply_to_requests_and_verifies()
-    {
-        using var h = new AuthHarness(o => o with { CodeRequestsPerIpPerHour = 2, VerifyAttemptsPerIpPerHour = 2 });
-        Assert.Equal(ResultStatus.Ok, (await h.EmailRequest.ExecuteAsync("a@example.com", "ip")).Status);
-        Assert.Equal(ResultStatus.Ok, (await h.EmailRequest.ExecuteAsync("b@example.com", "ip")).Status);
-        Assert.Equal(ResultStatus.RateLimited, (await h.EmailRequest.ExecuteAsync("c@example.com", "ip")).Status);
-
-        for (var i = 0; i < 2; i++) await h.EmailVerify.ExecuteAsync("a@example.com", "123456", "ip");
-        Assert.Equal(ResultStatus.RateLimited, (await h.EmailVerify.ExecuteAsync("a@example.com", "123456", "ip")).Status);
-    }
-
-    [Fact]
-    public async Task An_address_with_no_code_gets_the_same_answer_as_a_wrong_code()
-    {
-        using var h = new AuthHarness();
-        var r = await h.EmailVerify.ExecuteAsync("nobody@example.com", "123456", "ip");
-        Assert.Equal(AuthMessages.CodeWrong, r.Errors["code"][0]);
-    }
-
-    [Fact]
-    public async Task Parallel_verifies_with_the_right_code_create_one_session_only()
-    {
-        var opts = new DbContextOptionsBuilder<Human360DbContext>().UseInMemoryDatabase($"par-{Guid.NewGuid():N}").Options;
-        var clock = new MutableClock(new DateTimeOffset(2026, 12, 16, 10, 0, 0, TimeSpan.Zero));
-        var options = new AuthOptions { CodePepper = "p", ResendCooldown = TimeSpan.Zero };
-        var crypto = new AuthCrypto(options);
-        var throttle = new RequestThrottle(clock);
-        var sender = new RecordingEmailSender();
-        using (var db = new Human360DbContext(opts))
-            await new RequestEmailSignInCode(new SignInCodeRepository(db), sender, crypto, throttle, options, clock).ExecuteAsync("a@example.com", "ip");
-        var code = sender.Last["a@example.com"];
-
-        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(async i =>
-        {
-            using var db = new Human360DbContext(opts);
-            return await new VerifyEmailSignInCode(new SignInCodeRepository(db), new UserRepository(db), new SessionRepository(db),
-                crypto, throttle, options, clock).ExecuteAsync("a@example.com", code, $"ip{i}");
-        }));
-        Assert.Equal(1, results.Count(r => r.Status == ResultStatus.Ok));
-    }
 }
 
 public class ProfileUseCaseTests
@@ -525,30 +308,6 @@ public class ProfileUseCaseTests
         var user = (await h.SignInAsync()).User;
         Assert.True(user.PhoneVerified);
         Assert.Equal(PhoneNumber.Demo, user.Phone);
-    }
-}
-
-public class EmailCodeMessageTests
-{
-    [Fact]
-    public void Message_is_turkish_and_carries_the_code_in_text_and_html()
-    {
-        var request = EmailCodeMessage.BuildRequest("giris@360human.app", "ayse@example.com", "123456");
-        Assert.Equal("giris@360human.app", request.FromEmailAddress);
-        Assert.Equal(["ayse@example.com"], request.Destination.ToAddresses);
-        var message = request.Content.Simple;
-        Assert.Equal("360human giriş kodunuz: 123456 (5 dakika geçerli). Bu kodu siz istemediyseniz bu e-postayı yok sayın.", message.Body.Text.Data);
-        Assert.Contains("123456", message.Body.Html.Data);
-        Assert.Equal("UTF-8", message.Body.Text.Charset);
-    }
-
-    [Fact]
-    public async Task The_logging_sender_works_and_the_unconfigured_one_reports_it()
-    {
-        Assert.DoesNotContain("ayse", EmailAddress.Mask("ayse@example.com"));
-        Assert.True(await new LoggingEmailCodeSender(Microsoft.Extensions.Logging.Abstractions.NullLogger<LoggingEmailCodeSender>.Instance)
-            .SendAsync("ayse@example.com", "123456"));
-        Assert.False(new UnconfiguredEmailCodeSender().IsConfigured);
     }
 }
 
@@ -658,57 +417,6 @@ public class GoogleEmailApiTests
         var r = await f.CreateClient().PostAsJsonAsync("/api/auth/google", new { });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.True((await Json(r)).GetProperty("errors").TryGetProperty("idToken", out _));
-    }
-
-    [Fact]
-    public async Task Email_code_sign_in_end_to_end_then_google_links_to_the_same_user()
-    {
-        using var f = TestApi.Create(settings: GoogleOn);
-        var client = f.CreateClient();
-        var request = await client.PostAsJsonAsync("/api/auth/email/request-code", new { email = "Ayse@Example.com" });
-        Assert.Equal(HttpStatusCode.OK, request.StatusCode);
-        var body = await request.Content.ReadAsStringAsync();
-        var code = f.Services.GetRequiredService<RecordingEmailSender>().Last["ayse@example.com"];
-        Assert.DoesNotContain(code, body);
-
-        var verify = await client.PostAsJsonAsync("/api/auth/email/verify-code", new { email = "ayse@example.com", code });
-        Assert.Equal(HttpStatusCode.OK, verify.StatusCode);
-        var emailUser = (await Json(verify)).GetProperty("user");
-
-        var google = await Json(await client.PostAsJsonAsync("/api/auth/google", new { idToken = TestGoogle.Token(email: "ayse@example.com") }));
-        Assert.Equal(emailUser.GetProperty("id").GetInt32(), google.GetProperty("user").GetProperty("id").GetInt32());
-    }
-
-    [Fact]
-    public async Task Email_endpoints_validate_and_hide_whether_an_account_exists()
-    {
-        using var f = TestApi.Create();
-        var client = f.CreateClient();
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/auth/email/request-code", new { email = "nope" })).StatusCode);
-        var wrong = await client.PostAsJsonAsync("/api/auth/email/verify-code", new { email = "nobody@example.com", code = "123456" });
-        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
-        Assert.Equal("Kod hatalı.", (await Json(wrong)).GetProperty("errors").GetProperty("code")[0].GetString());
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/auth/email/verify-code", new { email = "a@example.com", code = "12" })).StatusCode);
-    }
-
-    [Fact]
-    public async Task Email_sign_in_is_503_when_no_sender_is_configured()
-    {
-        using var f = TestApi.Create(captureEmail: false);
-        var r = await f.CreateClient().PostAsJsonAsync("/api/auth/email/request-code", new { email = "a@example.com" });
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, r.StatusCode);
-        Assert.Equal("E-posta ile giriş henüz yapılandırılmadı.", (await Json(r)).GetProperty("detail").GetString());
-    }
-
-    [Fact]
-    public async Task Email_code_limit_returns_429_with_retry_after()
-    {
-        using var f = TestApi.Create(settings: new Dictionary<string, string> { ["Auth:CodesPerPhonePerHour"] = "1" });
-        var client = f.CreateClient();
-        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/email/request-code", new { email = "a@example.com" })).StatusCode);
-        var second = await client.PostAsJsonAsync("/api/auth/email/request-code", new { email = "a@example.com" });
-        Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
-        Assert.True(second.Headers.Contains("Retry-After"));
     }
 
     [Fact]

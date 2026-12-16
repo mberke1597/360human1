@@ -1,7 +1,6 @@
 using System.Data;
 using System.Data.Common;
 using System.Reflection;
-using Amazon.SimpleEmailV2;
 using Human360.Application.Abstractions;
 using Human360.Application.Auth;
 using Human360.Infrastructure.Persistence;
@@ -69,16 +68,7 @@ public static class DependencyInjection
         services.AddSingleton<IGoogleSigningKeyProvider, GoogleOpenIdKeyProvider>();
         services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
-        // E-mail codes: SES when Auth:Email:From is set; in Development the log; otherwise unconfigured (503).
-        var emailFrom = configuration["Auth:Email:From"];
-        if (!string.IsNullOrWhiteSpace(emailFrom))
-        {
-            services.AddSingleton<IAmazonSimpleEmailServiceV2>(_ => new AmazonSimpleEmailServiceV2Client());
-            services.AddSingleton<IEmailCodeSender>(sp => new SesEmailCodeSender(
-                sp.GetRequiredService<IAmazonSimpleEmailServiceV2>(), emailFrom.Trim(), sp.GetRequiredService<ILogger<SesEmailCodeSender>>()));
-        }
-        else if (isDevelopment && logCodes) services.AddSingleton<IEmailCodeSender, LoggingEmailCodeSender>();
-        else services.AddSingleton<IEmailCodeSender, UnconfiguredEmailCodeSender>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>(_ => new Pbkdf2PasswordHasher());
         services.AddSingleton(new AuthStartupInfo(logCodes, string.IsNullOrWhiteSpace(configuration["Auth:CodePepper"]), isDevelopment));
         return services;
     }

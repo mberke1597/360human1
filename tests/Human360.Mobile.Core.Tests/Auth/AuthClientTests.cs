@@ -19,6 +19,53 @@ public sealed class AuthClientTests
     }
 
     [Fact]
+    public async Task Register_posts_email_password_and_name_to_the_register_route()
+    {
+        var (client, handler) = Create(_ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, TokensJson));
+        var tokens = await client.RegisterWithEmailAsync("Ayşe Demir", "ayse@example.com", "correct horse 42", CancellationToken.None);
+
+        Assert.Equal("POST", handler.Last.Method);
+        Assert.Equal("/api/auth/email/register", handler.Last.PathAndQuery);
+        Assert.Contains("\"email\":\"ayse@example.com\"", handler.Last.Body);
+        Assert.Contains("\"password\":\"correct horse 42\"", handler.Last.Body);
+        Assert.Contains("\"fullName\":", handler.Last.Body);
+        Assert.Equal("h360_a", tokens.AccessToken);
+    }
+
+    [Fact]
+    public async Task EmailSignIn_posts_to_the_sign_in_route()
+    {
+        var (client, handler) = Create(_ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, TokensJson));
+        await client.SignInWithEmailAsync("ayse@example.com", "correct horse 42", CancellationToken.None);
+        Assert.Equal("/api/auth/email/sign-in", handler.Last.PathAndQuery);
+        Assert.Equal("""{"email":"ayse@example.com","password":"correct horse 42"}""", handler.Last.Body);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, "E-posta veya şifre hatalı.")]
+    [InlineData(HttpStatusCode.Conflict, "Bu e-posta ile zaten bir hesap var. Giriş yapın.")]
+    public async Task Email_401_and_409_keep_the_server_text(HttpStatusCode status, string detail)
+    {
+        var (client, _) = Create(_ => FakeHttpMessageHandler.Json(status, $$"""{"title":"x","status":{{(int)status}},"detail":"{{detail}}"}"""));
+        var ex = await Assert.ThrowsAsync<ApiSignInException>(() => client.SignInWithEmailAsync("a@example.com", "pw-pw-pw-pw", CancellationToken.None));
+        Assert.Equal(detail, ex.Message);
+        ex = await Assert.ThrowsAsync<ApiSignInException>(() => client.RegisterWithEmailAsync("Ayşe Demir", "a@example.com", "pw-pw-pw-pw", CancellationToken.None));
+        Assert.Equal(detail, ex.Message);
+    }
+
+    [Fact]
+    public async Task Email_429_is_the_rate_limit_exception_and_400_a_validation_exception()
+    {
+        var (limited, _) = Create(_ => FakeHttpMessageHandler.Json(HttpStatusCode.TooManyRequests, "{}"));
+        await Assert.ThrowsAsync<ApiRateLimitedException>(() => limited.SignInWithEmailAsync("a@example.com", "pw-pw-pw-pw", CancellationToken.None));
+
+        var (invalid, _) = Create(_ => FakeHttpMessageHandler.Json(HttpStatusCode.BadRequest,
+            """{"title":"Doğrulama hatası","status":400,"errors":{"password":["Şifre en az 8 karakter olmalı."]}}"""));
+        var ex = await Assert.ThrowsAsync<ApiValidationException>(() => invalid.RegisterWithEmailAsync("Ayşe Demir", "a@example.com", "short", CancellationToken.None));
+        Assert.Equal("Şifre en az 8 karakter olmalı.", ex.Errors["password"][0]);
+    }
+
+    [Fact]
     public async Task RequestCode_posts_the_phone_and_reads_the_wait()
     {
         var (client, handler) = Create(_ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"expiresInSeconds":300,"resendAfterSeconds":30}"""));

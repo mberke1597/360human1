@@ -92,8 +92,4 @@
 		<ProjectReference Include="..\Human360.Mobile.Core\Human360.Mobile.Core.csproj" />
 	</ItemGroup>
 
-  <!-- E-mail sign-in in Release: build with -p:Human360EmailSignIn=true once SES has a verified sender. -->
-  <PropertyGroup Condition="'$(Human360EmailSignIn)' == 'true'">
-    <DefineConstants>$(DefineConstants);HUMAN360_EMAIL_SIGNIN</DefineConstants>
-  </PropertyGroup>
 </Project>
