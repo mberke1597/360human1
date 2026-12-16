@@ -25,6 +25,13 @@
 			Debug builds ignore it and use the emulator address from ApiOptions.EmulatorBaseUrl.
 		-->
 		<Human360ApiBaseUrl Condition="'$(Human360ApiBaseUrl)' == ''">https://api.360human.invalid/</Human360ApiBaseUrl>
+
+		<!--
+			Debug only: default server for a preview APK installed on a real phone (where 10.0.2.2 does not work), e.g.
+			dotnet publish -c Debug -p:Human360DebugServer=https://example.org/
+			Empty keeps the emulator address. The user can still change it ("Sunucu"). Release ignores it (see BuildConfig).
+		-->
+		<Human360DebugServer Condition="'$(Human360DebugServer)' == ''"></Human360DebugServer>
 	</PropertyGroup>
 
 	<!-- Debug and Release use different network security configs (cleartext only in Debug, D16, pentest M5). -->
@@ -44,7 +51,7 @@
 			<Human360BuildConfigFile>$(IntermediateOutputPath)BuildConfig.g.cs</Human360BuildConfigFile>
 		</PropertyGroup>
 		<WriteLinesToFile File="$(Human360BuildConfigFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
-		                  Lines="namespace Human360.Mobile%3B;internal static class BuildConfig;{;    public const string ApiBaseUrl = &quot;$(Human360ApiBaseUrl)&quot;%3B;}" />
+		                  Lines="namespace Human360.Mobile%3B;internal static class BuildConfig;{;    public const string ApiBaseUrl = &quot;$(Human360ApiBaseUrl)&quot;%3B;    public const string DebugServer = &quot;$(Human360DebugServer)&quot;%3B;}" />
 		<ItemGroup>
 			<Compile Include="$(Human360BuildConfigFile)" />
 			<FileWrites Include="$(Human360BuildConfigFile)" />
@@ -53,8 +60,8 @@
 
 	<ItemGroup>
 		<!-- App icon and splash: template artwork on the brand navy background. -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1B3340" />
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#1B3340" BaseSize="128,128" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#2A211D" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#2A211D" BaseSize="128,128" />
 
 		<MauiFont Include="Resources\Fonts\*.ttf" />
 

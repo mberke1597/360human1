@@ -39,6 +39,9 @@ public sealed partial class SignInViewModel : ObservableObject
     private DateTimeOffset _resendAvailableAt;
     private bool _busy;
 
+    /// <summary>Shown when the API cannot be reached, so the user knows to check the internet connection.</summary>
+    public const string UnreachableMessage = "Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.";
+
     public SignInViewModel(IHumanApi api, SessionService session, TimeProvider? time = null)
     {
         _api = api;
@@ -188,6 +191,10 @@ public sealed partial class SignInViewModel : ObservableObject
         catch (ApiValidationException ex)
         {
             ErrorMessage = FirstFieldError(ex) ?? ex.Title;
+        }
+        catch (ApiUnavailableException)
+        {
+            ErrorMessage = UnreachableMessage;
         }
         catch (HumanApiException ex)
         {

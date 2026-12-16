@@ -214,7 +214,18 @@ public sealed class SignInViewModelTests
 
         api.RequestCodeFailure = new ApiUnavailableException();
         await vm.SendCodeCommand.ExecuteAsync(null);
-        Assert.Equal("Sunucuya ulaşılamıyor.", vm.ErrorMessage);
+        Assert.Equal("Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.", vm.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Unreachable_server_asks_for_an_internet_check_without_mentioning_addresses()
+    {
+        var api = new FakeHumanApi { RequestCodeFailure = new ApiUnavailableException() };
+        var session = new SessionService(new WeakReferenceMessenger(), null, null, api, new FakeTokenStore());
+        var vm = new SignInViewModel(api, session, TestData.Time()) { PhoneInput = "0555 000 00 00" };
+        await vm.SendCodeCommand.ExecuteAsync(null);
+        Assert.Equal("Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.", vm.ErrorMessage);
+        Assert.DoesNotContain("adres", vm.ErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -1,6 +1,5 @@
 using Human360.Mobile.Core.ViewModels;
 #if DEBUG
-using Human360.Mobile.Core.Api;
 using Human360.Mobile.Services;
 #endif
 
@@ -39,22 +38,6 @@ public partial class SettingsPage : ContentPage
 	}
 
 #if DEBUG
-	private async Task OnServerClicked()
-	{
-		var input = await DisplayPromptAsync(
-			title: "Sunucu",
-			message: "API adresi (ör. http://192.168.1.20:5080/)",
-			accept: "Kaydet",
-			cancel: "Vazgeç",
-			placeholder: ApiOptions.EmulatorBaseUrl,
-			initialValue: _settings.BaseAddress.AbsoluteUri,
-			keyboard: Keyboard.Url);
-		if (input is null) return;
-
-		if (!_settings.TryChange(input, out var error))
-		{
-			await DisplayAlertAsync("Sunucu", error ?? "Adres geçersiz.", "Tamam");
-		}
-	}
+	private Task OnServerClicked() => ServerPrompt.ShowAsync(this, _settings);
 #endif
 }

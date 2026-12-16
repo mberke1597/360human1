@@ -4,15 +4,16 @@
 
 ## Download (Android preview)
 
-Preview APK (Debug-signed, demo data only): https://github.com/mberke1597/360human1/releases/tag/v0.1.0-preview
+Preview APK v0.1.1 (Release build, signed with the shared Android debug key, demo data only): https://github.com/mberke1597/360human1/releases (the v0.1.1-preview release, once published).
 
 1. On the phone, allow installing from unknown sources (Settings, for the browser or file manager you use).
 2. Open the downloaded APK and install it.
-3. Start the API on a laptop with `run-demo.cmd` (see below), with the phone on the same Wi-Fi.
-4. In the app, open Ayarlar → Sunucu and enter `http://<laptop-LAN-IP>:5080` (find the IP with `ipconfig`; allow the API through Windows Firewall on a private network).
-5. Sign in with `+905550000000` and type the code shown in the API window.
+3. The APK connects to the demo server automatically over https; there is nothing to configure and no server address to enter.
+4. Sign in with your phone number and type the code you receive.
 
-Yükleme (TR): bilinmeyen kaynaklardan yüklemeye izin verin, APK'yı açın; laptopta `run-demo.cmd` ile API'yi aynı Wi-Fi'da çalıştırın; uygulamada Ayarlar → Sunucu alanına `http://<laptop-LAN-IP>:5080` yazın; `+905550000000` ile girin, kodu API penceresinde okuyun.
+Yükleme (TR): bilinmeyen kaynaklardan yüklemeye izin verin, APK'yı açın. Uygulama demo sunucuya kendiliğinden bağlanır; ayarlanacak bir şey yok.
+
+Developers: to run against a laptop API use a Debug build (`dotnet build -c Debug`, or `-p:Human360DebugServer=<url>` for a default address) and Ayarlar → Sunucu (Debug only). A Release build uses the fixed https address `-p:Human360ApiBaseUrl=<https url>`.
 
 A caregiver records an elderly relative's health measurements (pulse, blood pressure, blood sugar, temperature) and sees the history; values outside the normal range are flagged. HTTP contract: `api-contract.md`.
 

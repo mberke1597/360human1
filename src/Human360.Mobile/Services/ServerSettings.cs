@@ -65,7 +65,7 @@ public sealed class ServerSettings
 
     private static ServerAddressPolicy BuildPolicy() =>
 #if DEBUG
-        new(IsDebug: true, ApiOptions.EmulatorBaseUrl);
+        new(IsDebug: true, ServerAddressPolicy.DebugDefault(BuildConfig.DebugServer));
 #else
         new(IsDebug: false, BuildConfig.ApiBaseUrl);
 #endif

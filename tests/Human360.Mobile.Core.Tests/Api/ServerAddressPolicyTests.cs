@@ -75,3 +75,35 @@ public class ServerAddressPolicyTests
         Assert.Equal(ServerAddressPolicy.UnhostedFallbackUrl, broken.Resolve(null).AbsoluteUri);
     }
 }
+
+public class ServerAddressPolicyDebugDefaultTests
+{
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not a url")]
+    [InlineData("ftp://x.org/")]
+    public void DebugDefault_falls_back_to_the_emulator_address(string? configured) =>
+        Assert.Equal(ApiOptions.EmulatorBaseUrl, ServerAddressPolicy.DebugDefault(configured));
+
+    [Theory]
+    [InlineData("https://63-189-30-1.sslip.io", "https://63-189-30-1.sslip.io/")]
+    [InlineData("http://192.168.1.20:5080/", "http://192.168.1.20:5080/")]
+    public void DebugDefault_uses_a_valid_configured_server(string configured, string expected) =>
+        Assert.Equal(expected, ServerAddressPolicy.DebugDefault(configured));
+
+    [Fact]
+    public void Debug_policy_with_the_configured_default_resolves_to_it_until_the_user_stores_another()
+    {
+        var policy = new ServerAddressPolicy(true, ServerAddressPolicy.DebugDefault("https://demo.example.org"));
+        Assert.Equal("https://demo.example.org/", policy.Resolve(null).AbsoluteUri);
+        Assert.Equal("http://10.1.1.1:5080/", policy.Resolve("http://10.1.1.1:5080").AbsoluteUri);
+    }
+
+    [Fact]
+    public void Release_ignores_the_debug_default()
+    {
+        var policy = new ServerAddressPolicy(false, "https://api.example.org/");
+        Assert.Equal("https://api.example.org/", policy.Resolve("http://evil/").AbsoluteUri);
+    }
+}

@@ -15,6 +15,15 @@ public sealed record ServerAddressPolicy(bool IsDebug, string DefaultBaseUrl)
     /// <summary>Last-resort Release address when the build-time one is unusable. Never resolves; nothing is hosted yet.</summary>
     public const string UnhostedFallbackUrl = "https://api.360human.invalid/";
 
+    /// <summary>
+    /// Debug default: the build-time preview server (<c>Human360DebugServer</c>) when it is a valid http/https address,
+    /// otherwise the emulator address. Release never calls this.
+    /// </summary>
+    public static string DebugDefault(string? configured) =>
+        new ServerAddressPolicy(true, ApiOptions.EmulatorBaseUrl).TryNormalise(configured, out var ok, out _)
+            ? ok
+            : ApiOptions.EmulatorBaseUrl;
+
     /// <summary>Only Debug reads the stored address.</summary>
     public bool UsesStoredAddress => IsDebug;
 
