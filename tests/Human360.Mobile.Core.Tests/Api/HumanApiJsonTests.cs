@@ -35,7 +35,7 @@ public class AuthTokensToStringTests
     [Fact]
     public void ToString_never_prints_the_tokens()
     {
-        var tokens = new AuthTokens("h360_ACCESS-SECRET", DateTimeOffset.UnixEpoch, "h360_REFRESH-SECRET", DateTimeOffset.UnixEpoch, new AuthUser(7, "+905550000000"));
+        var tokens = new AuthTokens("h360_ACCESS-SECRET", DateTimeOffset.UnixEpoch, "h360_REFRESH-SECRET", DateTimeOffset.UnixEpoch, AuthUser.ForPhone(7, "+905550000000"));
         var text = tokens.ToString();
         Assert.DoesNotContain("ACCESS-SECRET", text);
         Assert.DoesNotContain("REFRESH-SECRET", text);

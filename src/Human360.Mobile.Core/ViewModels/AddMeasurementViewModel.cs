@@ -338,6 +338,7 @@ public sealed partial class AddMeasurementViewModel : ObservableObject, IRecipie
         _preferredType = MeasurementType.Pulse;
         _pending = null;
         FormError = null;
+        ConsentRequired = false;
         RangeWarning = null;
         var snapshot = _session.Snapshot;
         _stateOf = (snapshot.Generation, snapshot.SelectedElderId);
@@ -429,7 +430,7 @@ public sealed partial class AddMeasurementViewModel : ObservableObject, IRecipie
                 var elder = await _api.GetElderAsync(elderId, ct);
                 if (ct.IsCancellationRequested || _session.Snapshot.Generation != generation) return;
                 ElderName = elder.FullName;
-                ElderAgeText = $"{elder.Age} yaş";
+                ElderAgeText = elder.AgeText;
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -440,6 +441,28 @@ public sealed partial class AddMeasurementViewModel : ObservableObject, IRecipie
         {
             if (_session.Snapshot.Generation == generation) FormError = ex.Message;
         }
+    }
+
+    /// <summary>True after a 409 "Rıza gerekli": the page shows <see cref="StartConsentCommand"/>.</summary>
+    [ObservableProperty]
+    public partial bool ConsentRequired { get; set; }
+
+    public const string StartConsentText = "Rızayı al";
+
+    /// <summary>Raised with the elder id and name when the user wants to give consent now (the consent flow starts at the handover, without creating anybody).</summary>
+    public event EventHandler<(int ElderId, string ElderName)>? ConsentFlowRequested;
+
+    [RelayCommand]
+    private void StartConsent()
+    {
+        if (_session.SelectedElderId is { } id) ConsentFlowRequested?.Invoke(this, (id, ElderName));
+    }
+
+    /// <summary>The page calls this after the flow recorded a consent: the message goes and the form can be saved again.</summary>
+    public void ConsentGiven()
+    {
+        ConsentRequired = false;
+        FormError = null;
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
@@ -494,6 +517,13 @@ public sealed partial class AddMeasurementViewModel : ObservableObject, IRecipie
         {
             ApplyServerErrors(ex);
             RequestErrorFocus();
+        }
+        catch (ApiConsentRequiredException ex) when (_session.Snapshot.Generation == generation)
+        {
+            // 409: nothing was stored. The page offers the consent flow for this elder; the reading stays in the form.
+            _pending = null;
+            ConsentRequired = true;
+            FormError = ex.Message;
         }
         catch (ApiConflictException ex) when (_session.Snapshot.Generation == generation)
         {
@@ -704,6 +734,7 @@ public sealed partial class AddMeasurementViewModel : ObservableObject, IRecipie
         MeasuredAtError = null;
         FormError = null;
         SuccessMessage = null;
+        ConsentRequired = false;
     }
 
     private (MeasurementType? Type, string Value, string Secondary, HealthStatus? Health, string Note, bool Custom, DateTime At)

@@ -47,12 +47,17 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <param name="loadText">Reads a bundled text file by its logical name (the app passes the MAUI package reader).</param>
     /// <param name="session">For "Çıkış yap"; null hides the account section (tests, tools).</param>
-    public SettingsViewModel(Func<string, Task<string>> loadText, SessionService? session = null)
+    /// <param name="people">The Kişiler section (P3); null hides it.</param>
+    public SettingsViewModel(Func<string, Task<string>> loadText, SessionService? session = null, PeopleViewModel? people = null)
     {
         _loadText = loadText;
         _session = session;
+        People = people;
         foreach (var item in DefaultLicenses()) Licenses.Add(item);
     }
+
+    /// <summary>The Kişiler section: elders with their consent status. Null when not wired (tests).</summary>
+    public PeopleViewModel? People { get; }
 
     /// <summary>True when there is a signed-in account to show (the Hesap section).</summary>
     public bool HasAccount => _session is { IsSignedIn: true };

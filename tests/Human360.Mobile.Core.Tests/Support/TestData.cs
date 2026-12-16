@@ -27,9 +27,9 @@ internal static class TestData
     public static MeasurementTypeInfo Info(MeasurementType type) => Types.Single(t => t.Type == type);
 
     public static readonly AuthTokens Tokens = new(
-        "h360_access1", UtcNow.AddMinutes(15), "h360_refresh1", UtcNow.AddDays(30), new AuthUser(7, "+905550000000"));
+        "h360_access1", UtcNow.AddMinutes(15), "h360_refresh1", UtcNow.AddDays(30), AuthUser.ForPhone(7, "+905550000000"));
 
-    public static readonly Me MeWithDemoElder = new(new AuthUser(7, "+905550000000"), [new ElderSummary(1, "Ayşe Demir", "Owner")]);
+    public static readonly Me MeWithDemoElder = Me.From(AuthUser.ForPhone(7, "+905550000000"), [new ElderSummary(1, "Ayşe Demir", "Owner")]);
 
     public static StoredSession Stored(string access = "h360_access1", string refresh = "h360_refresh1", int? elderId = 1) =>
         new(access, UtcNow.AddMinutes(15), refresh, UtcNow.AddDays(30), "+905550000000", elderId);

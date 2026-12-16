@@ -1,7 +1,7 @@
 namespace Human360.Domain.Auth;
 
 /// <summary>
-/// A one-time sign-in code sent to a phone. Only a keyed hash of the code is stored. It expires after
+/// A one-time sign-in code sent to a phone number or an e-mail address (<see cref="Kind"/>). Only a keyed hash of the code is stored. It expires after
 /// <see cref="Lifetime"/> and locks after <see cref="MaxAttempts"/> wrong guesses; a correct guess consumes it.
 /// </summary>
 public sealed class SignInCode
@@ -10,18 +10,25 @@ public sealed class SignInCode
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
     public const int MaxAttempts = 5;
 
-    private SignInCode() { PhoneNumber = string.Empty; CodeHash = string.Empty; } // EF Core
+    private SignInCode() { Identifier = string.Empty; CodeHash = string.Empty; } // EF Core
 
     public SignInCode(string phoneNumber, string codeHash, DateTime nowUtc)
+        : this(SignInIdentifierKind.Phone, phoneNumber, codeHash, nowUtc) { }
+
+    public SignInCode(SignInIdentifierKind kind, string identifier, string codeHash, DateTime nowUtc)
     {
-        PhoneNumber = phoneNumber;
+        Kind = kind;
+        Identifier = identifier;
         CodeHash = codeHash;
         CreatedAt = nowUtc;
         ExpiresAt = nowUtc + Lifetime;
     }
 
     public int Id { get; private set; }
-    public string PhoneNumber { get; private set; }
+    public SignInIdentifierKind Kind { get; private set; }
+
+    /// <summary>Normalised E.164 phone number or lower-case e-mail address (the two never overlap).</summary>
+    public string Identifier { get; private set; }
     public string CodeHash { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime ExpiresAt { get; private set; }
@@ -49,4 +56,10 @@ public sealed class SignInCode
         ConsumedAt = nowUtc;
         Version++;
     }
+}
+
+public enum SignInIdentifierKind
+{
+    Phone,
+    Email
 }

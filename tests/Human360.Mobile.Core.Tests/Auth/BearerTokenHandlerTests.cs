@@ -13,7 +13,7 @@ public sealed class BearerTokenHandlerTests
     private const string RefreshedJson = """
         { "accessToken": "h360_access2", "accessExpiresAt": "2026-12-16T10:30:00Z",
           "refreshToken": "h360_refresh2", "refreshExpiresAt": "2027-01-15T10:00:00Z",
-          "user": { "id": 7, "phoneNumber": "+905550000000" } }
+          "user": { "id": 7, "fullName": null, "email": null, "phone": "+905550000000", "phoneVerified": true, "profileComplete": false } }
         """;
 
     /// <summary>A fake server: <paramref name="validAccess"/> is the only access token that gets 200; refresh answers with <paramref name="refresh"/>.</summary>

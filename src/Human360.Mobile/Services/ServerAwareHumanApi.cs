@@ -51,9 +51,42 @@ public sealed class ServerAwareHumanApi : IHumanApi
     public Task<AuthTokens> VerifyCodeAsync(string phone, string code, CancellationToken ct) =>
         _client.VerifyCodeAsync(phone, code, ct);
 
+    public Task<AuthTokens> SignInWithGoogleAsync(string idToken, CancellationToken ct) =>
+        _client.SignInWithGoogleAsync(idToken, ct);
+
+    public Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct) =>
+        _client.RequestEmailCodeAsync(email, ct);
+
+    public Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct) =>
+        _client.VerifyEmailCodeAsync(email, code, ct);
+
+    public Task<AuthUser> UpdateProfileAsync(string fullName, string phone, CancellationToken ct) =>
+        _client.UpdateProfileAsync(fullName, phone, ct);
+
     public Task<Me> GetMeAsync(CancellationToken ct) =>
         _client.GetMeAsync(ct);
 
     public Task SignOutAsync(CancellationToken ct) =>
         _client.SignOutAsync(ct);
+
+    public Task<IReadOnlyList<ElderListItem>> GetEldersAsync(CancellationToken ct) =>
+        _client.GetEldersAsync(ct);
+
+    public Task<ElderListItem> CreateElderAsync(CreateElderRequest request, CancellationToken ct) =>
+        _client.CreateElderAsync(request, ct);
+
+    public Task<Elder> RenameElderAsync(int elderId, string displayName, CancellationToken ct) =>
+        _client.RenameElderAsync(elderId, displayName, ct);
+
+    public Task<Notice> GetCurrentNoticeAsync(CancellationToken ct) =>
+        _client.GetCurrentNoticeAsync(ct);
+
+    public Task<ConsentRecord> RecordConsentAsync(int elderId, RecordConsentRequest request, CancellationToken ct) =>
+        _client.RecordConsentAsync(elderId, request, ct);
+
+    public Task<IReadOnlyList<ConsentRecord>> GetConsentsAsync(int elderId, CancellationToken ct) =>
+        _client.GetConsentsAsync(elderId, ct);
+
+    public Task<ConsentRecord> WithdrawConsentAsync(int elderId, int consentId, CancellationToken ct) =>
+        _client.WithdrawConsentAsync(elderId, consentId, ct);
 }

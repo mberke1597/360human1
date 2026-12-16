@@ -74,8 +74,13 @@ jobs:
           if [ -z "$ID" ] || [ "$(wc -w <<<"$ID")" -ne 1 ]; then
             echo "::error::expected exactly one running instance, found: '$ID'"; exit 1
           fi
+          # Ship the instance files from this commit (compose, Caddyfile, refresh.sh), then refresh.
+          # config.env on the instance (address, secrets ids, switches) is left as it is.
+          sync() { printf 'echo %s | base64 -d > /opt/360human/%s.new && mv /opt/360human/%s.new /opt/360human/%s' "$(base64 -w0 "deploy/aws/$1")" "$1" "$1" "$1"; }
+          jq -n --arg a "$(sync docker-compose.yml)" --arg b "$(sync Caddyfile)" --arg c "$(sync refresh.sh)" \
+            '{commands: ["set -e", $a, $b, $c, "chmod +x /opt/360human/refresh.sh", "/opt/360human/refresh.sh"]}' > params.json
           CMD="$(aws ssm send-command --instance-ids "$ID" --document-name AWS-RunShellScript \
-            --parameters 'commands=["/opt/360human/refresh.sh"]' --comment "deploy ${{ steps.v.outputs.sha }}" \
+            --parameters file://params.json --comment "deploy ${{ steps.v.outputs.sha }}" \
             --query Command.CommandId --output text)"
           echo "command $CMD on $ID"
           STATUS=InProgress

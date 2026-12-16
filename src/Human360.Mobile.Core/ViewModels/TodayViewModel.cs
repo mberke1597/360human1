@@ -40,25 +40,72 @@ public sealed class TodayTile
 /// The Bugün tab (D49, ADR-002 A6): elder header, the latest reading per measurement type and a neutral
 /// "Bugün ölçüm yok" line when nothing was measured today. Reads the elder from the session on every load and reloads after a session change, like the other view models (U3).
 /// </summary>
-public sealed partial class TodayViewModel : ObservableObject, IRecipient<SessionChangedMessage>
+public sealed partial class TodayViewModel : ObservableObject, IRecipient<SessionChangedMessage>, IRecipient<EldersChangedMessage>
 {
     private readonly IHumanApi _api;
     private readonly SessionService _session;
     private readonly TimeProvider _time;
     private CancellationTokenSource? _loadCts;
+    private readonly ElderDirectory? _directory;
     private bool _hasLoaded;
+    private bool _refreshingDirectory;
 
-    public TodayViewModel(IHumanApi api, SessionService session, IMessenger messenger, TimeProvider? time = null)
+    public const string EmptyText = "Henüz kimse eklenmedi";
+
+    /// <param name="directory">The list of elders for the "Kimin için" switcher and the empty state; null keeps the single selected elder (tests).</param>
+    public TodayViewModel(IHumanApi api, SessionService session, IMessenger messenger, TimeProvider? time = null, ElderDirectory? directory = null)
     {
+        _directory = directory;
         _api = api;
         _session = session;
         _time = time ?? TimeProvider.System;
         ElderName = string.Empty;
         ElderAgeText = string.Empty;
         messenger.Register<TodayViewModel, SessionChangedMessage>(this, static (vm, m) => vm.Receive(m));
+        messenger.Register<TodayViewModel, EldersChangedMessage>(this, static (vm, m) => vm.Receive(m));
+        RebuildChoices();
+    }
+
+    /// <summary>Everybody the user may open; the switcher opens this list. Empty without a directory.</summary>
+    public ObservableCollection<ElderListItem> ElderChoices { get; } = [];
+
+    /// <summary>The switcher shows only when there is more than one person.</summary>
+    public bool HasMultipleElders => ElderChoices.Count > 1;
+
+    /// <summary>"Kimin için: Ayşe Demir".</summary>
+    public string WhoForText => $"Kimin için: {ElderName}";
+
+    /// <summary>True when the user has nobody yet: the page shows <see cref="EmptyText"/> and "Kişi ekle".</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasElder))]
+    public partial bool IsEmptyState { get; set; }
+
+    public bool HasElder => !IsEmptyState;
+
+    /// <summary>Selects another person (switcher). Persists the choice; the session change reloads the tiles.</summary>
+    [RelayCommand]
+    private async Task ChooseElderAsync(ElderListItem? elder)
+    {
+        if (elder is null || _directory is null) return;
+        await _directory.SelectAsync(elder.Id);
+    }
+
+    public void Receive(EldersChangedMessage message)
+    {
+        RebuildChoices();
+        if (_directory?.Selected is { } selected && ElderName.Length > 0) ElderName = selected.DisplayName;
+        if (_directory is not null && _hasLoaded) IsEmptyState = _directory.IsEmpty;
+    }
+
+    private void RebuildChoices()
+    {
+        ElderChoices.Clear();
+        if (_directory is not null) foreach (var e in _directory.Elders) ElderChoices.Add(e);
+        OnPropertyChanged(nameof(HasMultipleElders));
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WhoForText))]
     public partial string ElderName { get; set; }
 
     [ObservableProperty]
@@ -85,6 +132,42 @@ public sealed partial class TodayViewModel : ObservableObject, IRecipient<Sessio
         _loadCts?.Dispose();
         _loadCts = null;
 
+        if (_directory is not null)
+        {
+            // Selecting a default elder here must not start a second load: this one continues with the new selection.
+            _refreshingDirectory = true;
+            try
+            {
+                await _directory.RefreshAsync(_session.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (HumanApiException ex)
+            {
+                if (_session.SelectedElderId is null)
+                {
+                    ClearHeader();
+                    IsEmptyState = false;
+                    ErrorMessage = ex.Message;
+                    return;
+                }
+            }
+            finally
+            {
+                _refreshingDirectory = false;
+            }
+
+            IsEmptyState = _directory.IsEmpty;
+            if (IsEmptyState)
+            {
+                ClearHeader();
+                ErrorMessage = null;
+                return;
+            }
+        }
+
         var snapshot = _session.Snapshot;
         if (snapshot.SelectedElderId is not { } elderId)
         {
@@ -102,7 +185,7 @@ public sealed partial class TodayViewModel : ObservableObject, IRecipient<Sessio
             var elder = await _api.GetElderAsync(elderId, ct);
             ct.ThrowIfCancellationRequested();
             ElderName = elder.FullName;
-            ElderAgeText = $"{elder.Age} yaş";
+            ElderAgeText = elder.AgeText;
             var types = await _api.GetMeasurementTypesAsync(ct);
             // One small request per type (limit=1) instead of the whole history, all at once: the newest reading is all a tile needs.
             var results = await Task.WhenAll(types.Select(info => _api.GetMeasurementsAsync(elderId, info.Type, ct, limit: 1)));
@@ -137,7 +220,7 @@ public sealed partial class TodayViewModel : ObservableObject, IRecipient<Sessio
         IsBusy = false;
         ClearHeader();
         ErrorMessage = null;
-        if (_hasLoaded && message.SelectedElderId is not null) LoadCommand.Execute(null);
+        if (_hasLoaded && !_refreshingDirectory && message.SelectedElderId is not null) LoadCommand.Execute(null);
     }
 
     private void BuildTiles(IReadOnlyList<MeasurementTypeInfo> types, IReadOnlyList<Measurement> measurements)

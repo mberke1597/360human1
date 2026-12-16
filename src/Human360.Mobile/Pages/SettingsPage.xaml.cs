@@ -1,7 +1,5 @@
 using Human360.Mobile.Core.ViewModels;
-#if DEBUG
 using Human360.Mobile.Services;
-#endif
 
 namespace Human360.Mobile.Pages;
 
@@ -29,6 +27,19 @@ public partial class SettingsPage : ContentPage
 		DeveloperSection.Children.Add(button);
 #endif
 	}
+
+	protected override void OnAppearing()
+	{
+		base.OnAppearing();
+		((SettingsViewModel)BindingContext).People?.LoadCommand.Execute(null);
+	}
+
+	private async void OnPersonTapped(object? sender, TappedEventArgs e)
+	{
+		if (e.Parameter is int id) await Flows.OpenPersonAsync(id);
+	}
+
+	private async void OnAddPersonClicked(object? sender, EventArgs e) => await Flows.AddElderAsync();
 
 	private async void OnSignOutClicked(object? sender, EventArgs e)
 	{

@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Human360.Infrastructure.Persistence;
 using Human360.Infrastructure.Persistence.Migrations;
 using Microsoft.EntityFrameworkCore;
@@ -109,7 +109,7 @@ public class MigrationsTests
         var id = typeof(AddAuthentication).GetCustomAttribute<MigrationAttribute>()!.Id;
         Assert.Contains(id, db.Database.GetMigrations());
         var newest = typeof(AuthConcurrencyAndRotation).GetCustomAttribute<MigrationAttribute>()!.Id;
-        Assert.Equal(newest, db.Database.GetMigrations().Last());
+        Assert.Contains(newest, db.Database.GetMigrations());
         foreach (var table in new[] { "users", "sign_in_codes", "user_sessions", "elder_accesses" })
             Assert.Contains(db.Model.GetEntityTypes(), t => t.GetTableName() == table);
     }
@@ -125,5 +125,42 @@ public class MigrationsTests
         Assert.True(Unique<Human360.Domain.Auth.UserSession>("AccessTokenHash"));
         Assert.True(Unique<Human360.Domain.Auth.UserSession>("RefreshTokenHash"));
         Assert.True(Unique<Human360.Domain.Auth.ElderAccess>("UserId", "ElderId"));
+    }
+
+    [Fact]
+    public void AddGoogleEmailSignIn_migration_is_the_newest_and_keeps_pending_codes_by_renaming()
+    {
+        using var db = CreateNpgsqlContext();
+        var id = typeof(AddGoogleEmailSignIn).GetCustomAttribute<MigrationAttribute>()!.Id;
+        var all = db.Database.GetMigrations().ToList();
+        Assert.Equal(id, all.Last());
+        Assert.True(all.IndexOf(id) > all.IndexOf(typeof(AddEldersConsents).GetCustomAttribute<MigrationAttribute>()!.Id));
+
+        var user = db.Model.FindEntityType(typeof(Human360.Domain.Auth.User))!;
+        Assert.True(user.FindProperty("PhoneNumber")!.IsNullable);
+        foreach (var name in new[] { "Email", "GoogleSub", "PhoneNumber" })
+            Assert.Contains(user.GetIndexes(), i => i.IsUnique && i.Properties.Single().Name == name);
+        var code = db.Model.FindEntityType(typeof(Human360.Domain.Auth.SignInCode))!;
+        Assert.NotNull(code.FindProperty("Identifier"));
+        Assert.Null(code.FindProperty("PhoneNumber"));
+    }
+
+    [Fact]
+    public void AddEldersConsents_migration_creates_consents_with_nullable_birth_columns()
+    {
+        using var db = CreateNpgsqlContext();
+
+        var id = typeof(AddEldersConsents).GetCustomAttribute<MigrationAttribute>()!.Id;
+        var all = db.Database.GetMigrations().ToList();
+        Assert.True(all.IndexOf(id) > all.IndexOf(typeof(AuthConcurrencyAndRotation).GetCustomAttribute<MigrationAttribute>()!.Id));
+
+        Assert.Contains(db.Model.GetEntityTypes(), t => t.GetTableName() == "consents");
+        var elder = db.Model.FindEntityType(typeof(Human360.Domain.Elders.Elder))!;
+        Assert.True(elder.FindProperty("BirthDate")!.IsNullable);
+        Assert.True(elder.FindProperty("BirthYear")!.IsNullable);
+
+        var ops = new AddEldersConsents().UpOperations;
+        Assert.Contains(ops, o => o is Microsoft.EntityFrameworkCore.Migrations.Operations.CreateTableOperation { Name: "consents" });
+        Assert.Contains(ops.OfType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>(), o => o.Sql.Contains("setval"));
     }
 }

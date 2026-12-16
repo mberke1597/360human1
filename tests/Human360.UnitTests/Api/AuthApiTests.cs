@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -147,6 +147,8 @@ public sealed class AuthApiTests
             await db.SaveChangesAsync();
             var bobId = db.Users.Single(u => u.PhoneNumber == "+905321234567").Id;
             db.ElderAccesses.Add(new ElderAccess(bobId, 2, ElderRole.Owner, DateTime.UtcNow));
+            db.Consents.Add(new Human360.Domain.Consents.Consent(2, Human360.Domain.Consents.ConsentSubject.Elder, null, null, false,
+                "v", "h", Human360.Domain.Consents.ConsentPurposes.All, bobId, DateTime.UtcNow));
             await db.SaveChangesAsync();
         }
 
@@ -211,7 +213,8 @@ public sealed class AuthApiTests
         var tokens = await Json(verify);
         var access = tokens.GetProperty("accessToken").GetString()!;
         var refresh = tokens.GetProperty("refreshToken").GetString()!;
-        Assert.Equal("+905550000000", tokens.GetProperty("user").GetProperty("phoneNumber").GetString());
+        Assert.Equal("+905550000000", tokens.GetProperty("user").GetProperty("phone").GetString());
+        Assert.False(tokens.GetProperty("user").GetProperty("profileComplete").GetBoolean());
         Assert.True(tokens.TryGetProperty("accessExpiresAt", out _));
         Assert.True(tokens.TryGetProperty("refreshExpiresAt", out _));
 
@@ -406,6 +409,7 @@ public sealed class AuthApiTests
                 ["Database:StartupTimeoutSeconds"] = "0",
                 ["Database:StartupRetryDelaySeconds"] = "0",
                 ["Security:RequireHttps"] = "false",
+                ["Auth:PhoneSignIn:Enabled"] = "true",
             }) b.UseSetting(k, v);
         });
         using var client = f.CreateClient();

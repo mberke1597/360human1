@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Human360.Mobile.Controls"
+             xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
+             x:Class="Human360.Mobile.Pages.ProfilePage"
+             x:DataType="vm:ProfileViewModel"
+             Title="Sizi tanıyalım"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource Surface}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,24,24,28" Spacing="14">
+            <Label Text="Sizi tanıyalım" Style="{StaticResource TitleLabel}" SemanticProperties.HeadingLevel="Level1" />
+
+            <Border BackgroundColor="{StaticResource Peach}" StrokeThickness="0" Padding="16">
+                <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="{Binding MethodText}" Style="{StaticResource SectionLabel}" />
+                    <Label Text="{Binding Email}" Style="{StaticResource BodyLabel}" IsVisible="{Binding HasEmail}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Adınız ve soyadınız" Style="{StaticResource SectionLabel}" Margin="0,8,0,0" />
+            <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                <Entry Text="{Binding FullName}" FontSize="19" TextColor="{StaticResource Ink}" MinimumHeightRequest="56"
+                       Keyboard="Text" ReturnType="Next" MaxLength="80" SemanticProperties.Description="Adınız ve soyadınız" />
+            </Border>
+            <Label Text="{x:Static vm:ProfileViewModel.GoogleNameHint}" Style="{StaticResource CaptionLabel}" IsVisible="{Binding ShowNameHint}" />
+            <Label Text="{Binding NameErrorMessage}" Style="{StaticResource ErrorLabel}"
+                   IsVisible="{Binding NameErrorMessage, Converter={StaticResource HasValue}}" controls:LiveRegion.IsPolite="True" />
+
+            <Label Text="Cep telefonunuz" Style="{StaticResource SectionLabel}" Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Border Grid.Column="0" Stroke="{StaticResource Peach}" StrokeThickness="2" Padding="16,0" BackgroundColor="{StaticResource Peach}" MinimumHeightRequest="60">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <Label Text="+90" FontFamily="FigtreeBold" FontSize="19" TextColor="{StaticResource Ink}" VerticalOptions="Center" />
+                </Border>
+                <Border Grid.Column="1" Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <Entry Text="{Binding PhoneInput}" Placeholder="5XX XXX XX XX" Keyboard="Telephone" FontSize="19" TextColor="{StaticResource Ink}"
+                           MinimumHeightRequest="56" ReturnType="Done" MaxLength="17" SemanticProperties.Description="Cep telefonunuz" />
+                </Border>
+            </Grid>
+            <Label Text="{x:Static vm:ProfileViewModel.PhoneHint}" Style="{StaticResource CaptionLabel}" />
+            <Label Text="{Binding PhoneErrorMessage}" Style="{StaticResource ErrorLabel}"
+                   IsVisible="{Binding PhoneErrorMessage, Converter={StaticResource HasValue}}" controls:LiveRegion.IsPolite="True" />
+
+            <Label Text="{Binding ErrorMessage}" Style="{StaticResource ErrorLabel}"
+                   IsVisible="{Binding ErrorMessage, Converter={StaticResource HasValue}}" controls:LiveRegion.IsPolite="True" />
+
+            <Button Text="Devam et" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" Margin="0,8,0,0" />
+            <Button Text="Başka hesapla gir" Command="{Binding SignOutCommand}" BackgroundColor="Transparent"
+                    TextColor="{StaticResource CoralText}" FontFamily="FigtreeBold" FontSize="17" MinimumHeightRequest="48" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Coral}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

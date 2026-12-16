@@ -32,6 +32,12 @@
 			Empty keeps the emulator address. The user can still change it ("Sunucu"). Release ignores it (see BuildConfig).
 		-->
 		<Human360DebugServer Condition="'$(Human360DebugServer)' == ''"></Human360DebugServer>
+
+		<!--
+			Google sign-in (D73): the WEB OAuth client id, used as serverClientId so the ID token's audience is what the API accepts
+			(Auth:Google:ClientIds). The Android client (package com.human360.app + the app's SHA-1) must also exist in Google Cloud.
+		-->
+		<Human360GoogleServerClientId Condition="'$(Human360GoogleServerClientId)' == ''">26892628693-n99cajbggvkbfkb096kol0pv3pqgv2e7.apps.googleusercontent.com</Human360GoogleServerClientId>
 	</PropertyGroup>
 
 	<!-- Debug and Release use different network security configs (cleartext only in Debug, D16, pentest M5). -->
@@ -51,7 +57,7 @@
 			<Human360BuildConfigFile>$(IntermediateOutputPath)BuildConfig.g.cs</Human360BuildConfigFile>
 		</PropertyGroup>
 		<WriteLinesToFile File="$(Human360BuildConfigFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
-		                  Lines="namespace Human360.Mobile%3B;internal static class BuildConfig;{;    public const string ApiBaseUrl = &quot;$(Human360ApiBaseUrl)&quot;%3B;    public const string DebugServer = &quot;$(Human360DebugServer)&quot;%3B;}" />
+		                  Lines="namespace Human360.Mobile%3B;internal static class BuildConfig;{;    public const string ApiBaseUrl = &quot;$(Human360ApiBaseUrl)&quot;%3B;    public const string DebugServer = &quot;$(Human360DebugServer)&quot;%3B;    public const string GoogleServerClientId = &quot;$(Human360GoogleServerClientId)&quot;%3B;}" />
 		<ItemGroup>
 			<Compile Include="$(Human360BuildConfigFile)" />
 			<FileWrites Include="$(Human360BuildConfigFile)" />
@@ -63,6 +69,7 @@
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#2A211D" />
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#2A211D" BaseSize="128,128" />
 
+		<MauiImage Include="Resources\Images\google_g.svg" Color="Transparent" BaseSize="24,24" />
 		<MauiFont Include="Resources\Fonts\*.ttf" />
 
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
@@ -71,10 +78,22 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+		<PackageReference Include="Xamarin.AndroidX.Credentials" Version="1.6.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Credentials.PlayServicesAuth" Version="1.6.0.3" />
+		<!-- Credential Manager needs newer AndroidX; these Ktx bindings are merged into their main libraries from these versions on (duplicate classes otherwise). -->
+		<PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+		<PackageReference Include="Xamarin.AndroidX.Collection.Ktx" Version="1.7.0" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData" Version="2.11.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" Version="2.11.0.1" />
+		<PackageReference Include="Xamarin.GoogleAndroid.Libraries.Identity.GoogleId" Version="1.1.0.13" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="..\Human360.Mobile.Core\Human360.Mobile.Core.csproj" />
 	</ItemGroup>
 
+  <!-- E-mail sign-in in Release: build with -p:Human360EmailSignIn=true once SES has a verified sender. -->
+  <PropertyGroup Condition="'$(Human360EmailSignIn)' == 'true'">
+    <DefineConstants>$(DefineConstants);HUMAN360_EMAIL_SIGNIN</DefineConstants>
+  </PropertyGroup>
 </Project>

@@ -9,7 +9,7 @@ public sealed class AuthClientTests
     private const string TokensJson = """
         { "accessToken": "h360_a", "accessExpiresAt": "2026-12-16T10:15:00.1234567Z",
           "refreshToken": "h360_r", "refreshExpiresAt": "2027-01-15T10:00:00Z",
-          "user": { "id": 7, "phoneNumber": "+905550000000" } }
+          "user": { "id": 7, "fullName": null, "email": null, "phone": "+905550000000", "phoneVerified": true, "profileComplete": false } }
         """;
 
     private static (HumanApiClient Client, FakeHttpMessageHandler Handler) Create(Func<HttpRequestMessage, HttpResponseMessage> respond)
@@ -39,7 +39,7 @@ public sealed class AuthClientTests
         Assert.Equal("""{"phone":"0555 000 00 00","code":"123456"}""", handler.Last.Body);
         Assert.Equal("h360_a", tokens.AccessToken);
         Assert.Equal("h360_r", tokens.RefreshToken);
-        Assert.Equal(new AuthUser(7, "+905550000000"), tokens.User);
+        Assert.Equal(AuthUser.ForPhone(7, "+905550000000"), tokens.User);
         Assert.Equal(new DateTimeOffset(2027, 1, 15, 10, 0, 0, TimeSpan.Zero), tokens.RefreshExpiresAt);
     }
 
@@ -67,7 +67,7 @@ public sealed class AuthClientTests
     public async Task GetMe_reads_the_user_and_elders()
     {
         var (client, handler) = Create(_ => FakeHttpMessageHandler.Json(HttpStatusCode.OK,
-            """{"user":{"id":7,"phoneNumber":"+905550000000"},"elders":[{"id":1,"fullName":"Ayşe Demir","role":"Owner"}]}"""));
+            """{"id":7,"fullName":null,"email":null,"phone":"+905550000000","phoneVerified":true,"profileComplete":false,"elders":[{"id":1,"fullName":"Ayşe Demir","role":"Owner"}]}"""));
         var me = await client.GetMeAsync(CancellationToken.None);
 
         Assert.Equal("/api/me", handler.Last.PathAndQuery);

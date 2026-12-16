@@ -1,4 +1,6 @@
 using Human360.Domain.Auth;
+using Human360.Application.Consents;
+using Human360.Domain.Consents;
 using Human360.Domain.Elders;
 using Human360.Domain.Measurements;
 using Microsoft.EntityFrameworkCore;
@@ -66,5 +68,20 @@ public static class DemoDataSeeder
             db.ElderAccesses.Add(new ElderAccess(user.Id, ElderId, ElderRole.Owner, nowUtc));
             await db.SaveChangesAsync(ct);
         }
+
+        // The demo elder has a seeded consent (demo data only, no real person) so writing keeps working.
+        // Added only when the elder has none at all: a consent withdrawn on purpose is not re-created.
+        if (!await db.Consents.AnyAsync(c => c.ElderId == ElderId, ct))
+        {
+            db.Consents.Add(new Consent(ElderId, ConsentSubject.Elder, null, null, false, Notice.CurrentVersion, Notice.Hash,
+                ConsentPurposes.All, user.Id, nowUtc));
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Elder #1 was inserted with an explicit id: move the PostgreSQL identity sequence past it, or the next
+        // POST /api/elders would try id 1 again.
+        if (db.Database.IsNpgsql())
+            await db.Database.ExecuteSqlRawAsync(
+                "SELECT setval(pg_get_serial_sequence('elders', 'Id'), GREATEST((SELECT COALESCE(MAX(\"Id\"), 1) FROM elders), 1))", ct);
     }
 }

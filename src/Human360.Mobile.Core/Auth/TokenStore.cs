@@ -5,10 +5,10 @@ namespace Human360.Mobile.Core.Auth;
 /// <summary>What is kept on the device between runs. Only <see cref="Auth.ITokenStore"/> implementations may persist it.</summary>
 public sealed record StoredSession(
     string AccessToken, DateTimeOffset AccessExpiresAt, string RefreshToken, DateTimeOffset RefreshExpiresAt,
-    string PhoneNumber, int? ElderId)
+    string? PhoneNumber, int? ElderId)
 {
     public static StoredSession From(AuthTokens tokens, int? elderId) => new(
-        tokens.AccessToken, tokens.AccessExpiresAt, tokens.RefreshToken, tokens.RefreshExpiresAt, tokens.User.PhoneNumber, elderId);
+        tokens.AccessToken, tokens.AccessExpiresAt, tokens.RefreshToken, tokens.RefreshExpiresAt, tokens.User.Phone, elderId);
 
     /// <summary>The same session with fresh tokens (after a refresh); the selected elder is kept.</summary>
     public StoredSession WithTokens(AuthTokens tokens) => From(tokens, ElderId);

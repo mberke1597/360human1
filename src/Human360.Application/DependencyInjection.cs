@@ -1,4 +1,5 @@
 using Human360.Application.Auth;
+using Human360.Application.Consents;
 using Human360.Application.Elders;
 using Human360.Application.Measurements;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +13,14 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<GetMeasurementTypes>();
         services.AddScoped<GetElder>();
+        services.AddScoped<CreateElder>();
+        services.AddScoped<ListElders>();
+        services.AddScoped<RenameElder>();
+        services.AddSingleton<GetNotice>();
+        services.AddScoped<RecordConsent>();
+        services.AddScoped<ListConsents>();
+        services.AddScoped<WithdrawConsent>();
+        services.AddScoped<WithdrawAllConsents>();
         services.AddScoped<GetMeasurements>();
         services.AddScoped<GetMeasurement>();
         services.AddScoped<AddMeasurement>();
@@ -21,6 +30,10 @@ public static class DependencyInjection
         services.AddSingleton<RequestThrottle>();
         services.AddScoped<RequestSignInCode>();
         services.AddScoped<VerifySignInCode>();
+        services.AddScoped<RequestEmailSignInCode>();
+        services.AddScoped<VerifyEmailSignInCode>();
+        services.AddScoped<SignInWithGoogle>();
+        services.AddScoped<UpdateProfile>();
         services.AddScoped<RefreshSession>();
         services.AddScoped<ValidateAccessToken>();
         services.AddScoped<SignOutSession>();

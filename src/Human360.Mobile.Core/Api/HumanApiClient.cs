@@ -44,6 +44,43 @@ public sealed class HumanApiClient(HttpClient http) : IHumanApi
         return await ExecuteAsync(message, HumanApiJsonContext.Default.Measurement, ct, isSave: true);
     }
 
+    public Task<IReadOnlyList<ElderListItem>> GetEldersAsync(CancellationToken ct) =>
+        GetAsync("api/elders", HumanApiJsonContext.Default.IReadOnlyListElderListItem, ct);
+
+    public async Task<ElderListItem> CreateElderAsync(CreateElderRequest request, CancellationToken ct)
+    {
+        using var message = Post("api/elders", JsonContent.Create(request, HumanApiJsonContext.Default.CreateElderRequest));
+        return await ExecuteAsync(message, HumanApiJsonContext.Default.ElderListItem, ct);
+    }
+
+    public async Task<Elder> RenameElderAsync(int elderId, string displayName, CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Patch, $"api/elders/{elderId}")
+        {
+            Content = JsonContent.Create(new RenameElderBody(displayName), HumanApiJsonContext.Default.RenameElderBody),
+        };
+        message.Headers.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+        return await ExecuteAsync(message, HumanApiJsonContext.Default.Elder, ct);
+    }
+
+    public Task<Notice> GetCurrentNoticeAsync(CancellationToken ct) =>
+        GetAsync("api/notices/current", HumanApiJsonContext.Default.Notice, ct);
+
+    public async Task<ConsentRecord> RecordConsentAsync(int elderId, RecordConsentRequest request, CancellationToken ct)
+    {
+        using var message = Post($"api/elders/{elderId}/consents", JsonContent.Create(request, HumanApiJsonContext.Default.RecordConsentRequest));
+        return await ExecuteAsync(message, HumanApiJsonContext.Default.ConsentRecord, ct);
+    }
+
+    public Task<IReadOnlyList<ConsentRecord>> GetConsentsAsync(int elderId, CancellationToken ct) =>
+        GetAsync($"api/elders/{elderId}/consents", HumanApiJsonContext.Default.IReadOnlyListConsentRecord, ct);
+
+    public async Task<ConsentRecord> WithdrawConsentAsync(int elderId, int consentId, CancellationToken ct)
+    {
+        using var message = Post($"api/elders/{elderId}/consents/{consentId}/withdraw", null);
+        return await ExecuteAsync(message, HumanApiJsonContext.Default.ConsentRecord, ct);
+    }
+
     public async Task<string?> GetHealthAsync(CancellationToken ct)
     {
         var health = await GetAsync("api/health", HumanApiJsonContext.Default.HealthResponse, ct);
@@ -60,6 +97,48 @@ public sealed class HumanApiClient(HttpClient http) : IHumanApi
     {
         using var message = Post("api/auth/verify-code", JsonContent.Create(new VerifyCodeBody(phone, code), HumanApiJsonContext.Default.VerifyCodeBody));
         return await ExecuteAsync(message, HumanApiJsonContext.Default.AuthTokens, ct);
+    }
+
+    public async Task<AuthTokens> SignInWithGoogleAsync(string idToken, CancellationToken ct)
+    {
+        using var message = Post("api/auth/google", JsonContent.Create(new GoogleSignInBody(idToken), HumanApiJsonContext.Default.GoogleSignInBody));
+        return await ExecuteSignInAsync(message, HumanApiJsonContext.Default.AuthTokens, ct);
+    }
+
+    public async Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct)
+    {
+        using var message = Post("api/auth/email/request-code", JsonContent.Create(new EmailRequestBody(email), HumanApiJsonContext.Default.EmailRequestBody));
+        return await ExecuteSignInAsync(message, HumanApiJsonContext.Default.CodeRequestInfo, ct);
+    }
+
+    public async Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct)
+    {
+        using var message = Post("api/auth/email/verify-code", JsonContent.Create(new EmailVerifyBody(email, code), HumanApiJsonContext.Default.EmailVerifyBody));
+        return await ExecuteSignInAsync(message, HumanApiJsonContext.Default.AuthTokens, ct);
+    }
+
+    public async Task<AuthUser> UpdateProfileAsync(string fullName, string phone, CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Put, "api/me/profile")
+        {
+            Content = JsonContent.Create(new ProfileBody(fullName, phone), HumanApiJsonContext.Default.ProfileBody),
+        };
+        message.Headers.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+        return await ExecuteAsync(message, HumanApiJsonContext.Default.AuthUser, ct);
+    }
+
+    /// <summary>Sign-in calls: a 401 or 503 here is not "session expired" or "unreachable"; the server's own Turkish text is kept.</summary>
+    private async Task<T> ExecuteSignInAsync<T>(HttpRequestMessage request, JsonTypeInfo<T> typeInfo, CancellationToken ct)
+    {
+        using HttpResponseMessage response = await SendAsync(request, ct);
+        if (response.IsSuccessStatusCode) return await ReadBodyAsync(response, typeInfo, ct);
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.ServiceUnavailable)
+        {
+            var notConfigured = response.StatusCode == HttpStatusCode.ServiceUnavailable;
+            throw new ApiSignInException(
+                await ReadDetailAsync(response, ct) ?? (notConfigured ? "Giriş şu anda kullanılamıyor." : "Giriş doğrulanamadı."), notConfigured);
+        }
+        throw await ToExceptionAsync(response, isSave: false, ct);
     }
 
     public Task<Me> GetMeAsync(CancellationToken ct) => GetAsync("api/me", HumanApiJsonContext.Default.Me, ct);
@@ -143,6 +222,8 @@ public sealed class HumanApiClient(HttpClient http) : IHumanApi
                 return new ApiValidationException(title ?? ValidationTitleFallback, errors);
             case HttpStatusCode.NotFound:
                 return new ApiNotFoundException();
+            case HttpStatusCode.Conflict when isSave:
+                return new ApiConsentRequiredException();
             case HttpStatusCode.UnprocessableEntity when isSave:
                 return new ApiConflictException(await ReadDetailAsync(response, ct) ?? ConflictDetailFallback);
             case HttpStatusCode.ServiceUnavailable when isSave:

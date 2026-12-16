@@ -11,8 +11,17 @@
         <RefreshView Grid.Row="0" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsBusy, Mode=OneWay}">
             <ScrollView>
                 <VerticalStackLayout Padding="20,16,20,16" Spacing="12">
-                    <Label Text="{Binding ElderName}" Style="{StaticResource TitleLabel}" SemanticProperties.HeadingLevel="Level1" />
-                    <Label Text="{Binding ElderAgeText}" Style="{StaticResource CaptionLabel}" />
+                    <!-- Nobody added yet. -->
+                    <VerticalStackLayout Spacing="14" IsVisible="{Binding IsEmptyState}">
+                        <Label Text="{x:Static vm:TodayViewModel.EmptyText}" Style="{StaticResource TitleLabel}" SemanticProperties.HeadingLevel="Level1" />
+                        <Button Text="Kişi ekle" Style="{StaticResource PrimaryButton}" Clicked="OnAddPersonClicked" />
+                    </VerticalStackLayout>
+
+                    <Label Text="{Binding ElderName}" Style="{StaticResource TitleLabel}" SemanticProperties.HeadingLevel="Level1" IsVisible="{Binding HasElder}" />
+                    <Label Text="{Binding ElderAgeText}" Style="{StaticResource CaptionLabel}" IsVisible="{Binding HasElder}" />
+                    <!-- Only with more than one person: opens the list of names. -->
+                    <Button Text="{Binding WhoForText}" Style="{StaticResource SecondaryButton}" Clicked="OnSwitchClicked"
+                            IsVisible="{Binding HasMultipleElders}" SemanticProperties.Hint="Başka bir kişi seçmek için dokunun" />
 
                     <!-- Neutral: not a warning and never blocks anything. -->
                     <Label Text="{Binding NoTodayText}"
@@ -48,7 +57,7 @@
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
 
-                    <Button Text="Ölçüm ekle" Style="{StaticResource PrimaryButton}" Clicked="OnAddClicked" Margin="0,8,0,0" />
+                    <Button Text="Ölçüm ekle" Style="{StaticResource PrimaryButton}" Clicked="OnAddClicked" Margin="0,8,0,0" IsVisible="{Binding HasElder}" />
                     <Label Text="{StaticResource DisclaimerText}" Style="{StaticResource DisclaimerLabel}" />
                 </VerticalStackLayout>
             </ScrollView>

@@ -1,4 +1,5 @@
 using Human360.Domain.Auth;
+using Human360.Domain.Consents;
 using Human360.Domain.Elders;
 using Human360.Domain.Measurements;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,7 @@ public sealed class Human360DbContext(DbContextOptions<Human360DbContext> option
     public DbSet<SignInCode> SignInCodes => Set<SignInCode>();
     public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<ElderAccess> ElderAccesses => Set<ElderAccess>();
+    public DbSet<Consent> Consents => Set<Consent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,8 +25,9 @@ public sealed class Human360DbContext(DbContextOptions<Human360DbContext> option
         {
             e.ToTable("elders");
             e.HasKey(x => x.Id);
-            e.Property(x => x.FullName).HasMaxLength(200).IsRequired();
-            e.Property(x => x.BirthDate).IsRequired();
+            e.Property(x => x.FullName).HasMaxLength(Elder.NameMaxLength).IsRequired();
+            e.Property(x => x.BirthDate);
+            e.Property(x => x.BirthYear);
         });
 
         modelBuilder.Entity<Measurement>(m =>
@@ -49,18 +52,27 @@ public sealed class Human360DbContext(DbContextOptions<Human360DbContext> option
         {
             u.ToTable("users");
             u.HasKey(x => x.Id);
-            u.Property(x => x.PhoneNumber).HasMaxLength(16).IsRequired();
+            u.Property(x => x.PhoneNumber).HasMaxLength(16);
+            u.Property(x => x.Email).HasMaxLength(EmailAddress.MaxLength);
+            u.Property(x => x.GoogleSub).HasMaxLength(255);
+            u.Property(x => x.FullName).HasMaxLength(User.NameMaxLength);
+            u.Property(x => x.ContactPhone).HasMaxLength(16);
+            u.Ignore(x => x.ProfileComplete);
+            // Unique, nullable: PostgreSQL allows many NULLs under a unique index.
             u.HasIndex(x => x.PhoneNumber).IsUnique();
+            u.HasIndex(x => x.Email).IsUnique();
+            u.HasIndex(x => x.GoogleSub).IsUnique();
         });
 
         modelBuilder.Entity<SignInCode>(c =>
         {
             c.ToTable("sign_in_codes");
             c.HasKey(x => x.Id);
-            c.Property(x => x.PhoneNumber).HasMaxLength(16).IsRequired();
+            c.Property(x => x.Kind).HasConversion<string>().HasMaxLength(8).IsRequired();
+            c.Property(x => x.Identifier).HasMaxLength(EmailAddress.MaxLength).IsRequired();
             c.Property(x => x.CodeHash).HasMaxLength(64).IsRequired();
             c.Property(x => x.Version).IsConcurrencyToken();
-            c.HasIndex(x => new { x.PhoneNumber, x.CreatedAt });
+            c.HasIndex(x => new { x.Identifier, x.CreatedAt });
         });
 
         modelBuilder.Entity<UserSession>(s =>
@@ -88,6 +100,22 @@ public sealed class Human360DbContext(DbContextOptions<Human360DbContext> option
             a.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             a.HasOne<Elder>().WithMany().HasForeignKey(x => x.ElderId).OnDelete(DeleteBehavior.Cascade);
             a.HasIndex(x => new { x.UserId, x.ElderId }).IsUnique();
+        });
+    
+        modelBuilder.Entity<Consent>(c =>
+        {
+            c.ToTable("consents");
+            c.HasKey(x => x.Id);
+            c.Property(x => x.Subject).HasConversion<string>().HasMaxLength(24).IsRequired();
+            c.Property(x => x.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
+            c.Property(x => x.RepresentativeName).HasMaxLength(100);
+            c.Property(x => x.RepresentativeRelation).HasMaxLength(50);
+            c.Property(x => x.NoticeVersion).HasMaxLength(64).IsRequired();
+            c.Property(x => x.NoticeHash).HasMaxLength(64).IsRequired();
+            c.Property(x => x.PurposesCsv).HasMaxLength(200).IsRequired();
+            c.Ignore(x => x.Purposes);
+            c.HasOne<Elder>().WithMany().HasForeignKey(x => x.ElderId).OnDelete(DeleteBehavior.Cascade);
+            c.HasIndex(x => new { x.ElderId, x.Status });
         });
     }
 }

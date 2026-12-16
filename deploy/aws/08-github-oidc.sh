@@ -15,11 +15,18 @@ OIDC_ARN="arn:aws:iam::$ACCOUNT_ID:oidc-provider/token.actions.githubusercontent
 aws_ iam get-open-id-connect-provider --open-id-connect-provider-arn "$OIDC_ARN" >/dev/null 2>&1 \
   || log "WARNING: cannot read OIDC provider token.actions.githubusercontent.com (missing, or no iam:GetOpenIDConnectProvider). Create it in IAM > Identity providers if GitHub sign-in fails."
 
+# GitHub may issue an "immutable" subject with owner/repo ids (repo:owner@<id>/repo@<id>:...). Ask GitHub for the
+# repo's prefix when gh is available, or set GITHUB_SUB_PREFIX; the classic form stays accepted as well.
+GITHUB_SUB_PREFIX="${GITHUB_SUB_PREFIX:-$(gh api "repos/$GITHUB_REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null || true)}"
+SUBS="\"repo:$GITHUB_REPO:environment:$GITHUB_ENVIRONMENT\""
+[[ -n "$GITHUB_SUB_PREFIX" ]] && SUBS="$SUBS,\"$GITHUB_SUB_PREFIX:environment:$GITHUB_ENVIRONMENT\""
+log "trusted OIDC subjects: $SUBS"
+
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cat > "$TMP/trust.json" <<JSON
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Federated":"$OIDC_ARN"},"Action":"sts:AssumeRoleWithWebIdentity",
 "Condition":{"StringEquals":{"token.actions.githubusercontent.com:aud":"sts.amazonaws.com",
-"token.actions.githubusercontent.com:sub":"repo:$GITHUB_REPO:environment:$GITHUB_ENVIRONMENT"}}}]}
+"token.actions.githubusercontent.com:sub":[$SUBS]}}}]}
 JSON
 cat > "$TMP/policy.json" <<JSON
 {"Version":"2012-10-17","Statement":[

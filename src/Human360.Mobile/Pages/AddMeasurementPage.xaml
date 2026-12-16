@@ -175,6 +175,9 @@
                     </DataTrigger>
                 </Label.Triggers>
             </Label>
+            <!-- 409 "Rıza gerekli": opens the consent flow for this person (nothing is created). -->
+            <Button Text="{x:Static vm:AddMeasurementViewModel.StartConsentText}" Style="{StaticResource SecondaryButton}"
+                    Command="{Binding StartConsentCommand}" IsVisible="{Binding ConsentRequired}" />
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                 <ActivityIndicator IsRunning="{Binding IsBusy}"
                                    IsVisible="{Binding IsBusy}"

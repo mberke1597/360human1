@@ -1,4 +1,5 @@
 using Human360.Application.Common;
+using Human360.Application.Consents;
 using Human360.Application.Elders;
 using Human360.Application.Measurements;
 using Human360.Infrastructure;
@@ -10,9 +11,37 @@ public static class Endpoints
     public static void MapHealthEndpoint(this IEndpointRouteBuilder app) =>
         app.MapGet("/api/health", (DatabaseStatus db) => Results.Ok(new { status = "ok", database = db.Provider }));
 
-    public static void MapElderEndpoints(this IEndpointRouteBuilder app) =>
-        ElderGroup(app).MapGet("", async (int id, GetElder useCase, CancellationToken ct) =>
+    public static void MapElderEndpoints(this IEndpointRouteBuilder app)
+    {
+        var elders = app.MapGroup("/api/elders").RequireAuthorization();
+
+        // Create / list: any signed-in user; the list holds only elders with an ElderAccess row for that user.
+        elders.MapPost("", async (CreateElderRequest? request, HttpContext http, CreateElder useCase, CancellationToken ct) =>
+            ToHttp(await useCase.ExecuteAsync(http.User.UserId(), request, ct), e => Results.Created($"/api/elders/{e.Id}", e)));
+
+        elders.MapGet("", async (HttpContext http, ListElders useCase, CancellationToken ct) =>
+            ToHttp(await useCase.ExecuteAsync(http.User.UserId(), ct), Results.Ok));
+
+        var one = ElderGroup(app);
+        one.MapGet("", async (int id, GetElder useCase, CancellationToken ct) =>
             ToHttp(await useCase.ExecuteAsync(id, ct), Results.Ok));
+        one.MapPatch("", async (int id, RenameElderRequest? request, RenameElder useCase, CancellationToken ct) =>
+            ToHttp(await useCase.ExecuteAsync(id, request, ct), Results.Ok));
+
+        // The notice has no personal data: public, so it can be shown before sign-in too.
+        app.MapGet("/api/notices/current", (GetNotice useCase) => Results.Ok(useCase.Execute()));
+
+        var consents = one.MapGroup("/consents");
+        consents.MapGet("", async (int id, ListConsents useCase, CancellationToken ct) =>
+            ToHttp(await useCase.ExecuteAsync(id, ct), Results.Ok));
+        consents.MapPost("", async (int id, RecordConsentRequest? request, HttpContext http, RecordConsent useCase, CancellationToken ct) =>
+            ToHttp(await useCase.ExecuteAsync(id, http.User.UserId(), request, ct),
+                c => Results.Created($"/api/elders/{id}/consents/{c.Id}", c)));
+        consents.MapPost("/withdraw", async (int id, HttpContext http, WithdrawAllConsents useCase, CancellationToken ct) =>
+            ToHttp(await useCase.ExecuteAsync(id, http.User.UserId(), ct), Results.Ok));
+        consents.MapPost("/{consentId:int}/withdraw", async (int id, int consentId, HttpContext http, WithdrawConsent useCase, CancellationToken ct) =>
+            ToHttp(await useCase.ExecuteAsync(id, consentId, http.User.UserId(), ct), Results.Ok));
+    }
 
     /// <summary>Every /api/elders/{id}/... route: a valid token (401) and an ElderAccess row for that elder (403).</summary>
     private static RouteGroupBuilder ElderGroup(IEndpointRouteBuilder app) =>
@@ -42,6 +71,8 @@ public static class Endpoints
         ResultStatus.Ok => onOk(result.Value!),
         ResultStatus.NotFound => Results.Problem(statusCode: StatusCodes.Status404NotFound,
             title: "Bulunamadı", detail: result.Message),
+        ResultStatus.ConsentRequired => Results.Problem(statusCode: StatusCodes.Status409Conflict,
+            title: "Rıza gerekli", detail: result.Message),
         ResultStatus.Conflict => Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity,
             title: "Kayıt kimliği çakışması", detail: result.Message),
         ResultStatus.Unavailable => Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable,

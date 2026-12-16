@@ -14,7 +14,7 @@ public class AddMeasurementTests
     public AddMeasurementTests()
     {
         var elders = new FakeElderRepository(new Elder(1, "Ayşe Demir", new DateOnly(1948, 3, 12)));
-        _sut = new AddMeasurement(elders, _measurements, new FixedClock(Now));
+        _sut = new AddMeasurement(elders, _measurements, FakeConsentRepository.WithConsent(1), new FixedClock(Now));
     }
 
     private static AddMeasurementRequest Pulse(decimal? value = 118, string? note = "Merdiven sonrası",
@@ -448,7 +448,7 @@ public class AddMeasurementTests
     {
         var elders = new FakeElderRepository(
             new Elder(1, "Ayşe Demir", new DateOnly(1948, 3, 12)), new Elder(2, "Mehmet Demir", new DateOnly(1945, 1, 1)));
-        var sut = new AddMeasurement(elders, _measurements, new FixedClock(Now));
+        var sut = new AddMeasurement(elders, _measurements, FakeConsentRepository.WithConsent(1, 2), new FixedClock(Now));
 
         var a = await sut.ExecuteAsync(1, WithKey());
         var b = await sut.ExecuteAsync(2, WithKey());
@@ -609,5 +609,22 @@ public class AddMeasurementTests
         Assert.True(MeasuredAtParser.TryParse("2026-11-23T09:42:00-00:00", out var value));
         Assert.Equal(TimeSpan.Zero, value.Offset);
         Assert.Equal(new DateTime(2026, 11, 23, 9, 42, 0, DateTimeKind.Utc), value.UtcDateTime);
+    }
+}
+
+public class AddMeasurementConsentGateTests
+{
+    [Fact]
+    public async Task Without_consent_nothing_is_saved_and_the_result_is_ConsentRequired()
+    {
+        var repo = new FakeMeasurementRepository();
+        var sut = new AddMeasurement(new FakeElderRepository(new Elder(1, "A", new DateOnly(1948, 3, 12))), repo,
+            new FakeConsentRepository(), new FixedClock(new DateTimeOffset(2026, 11, 23, 10, 0, 0, TimeSpan.Zero)));
+
+        var result = await sut.ExecuteAsync(1, new AddMeasurementRequest("Pulse", 72, null, null, null, null));
+
+        Assert.Equal(ResultStatus.ConsentRequired, result.Status);
+        Assert.Equal(Messages.ConsentRequired, result.Message);
+        Assert.Empty(repo.Items);
     }
 }

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
+             x:Class="Human360.Mobile.Pages.PersonDetailPage"
+             x:DataType="vm:PersonDetailViewModel"
+             Title="Kişi"
+             BackgroundColor="{StaticResource Surface}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,16,20,24" Spacing="12">
+            <Label Text="{Binding ElderName}" Style="{StaticResource TitleLabel}" SemanticProperties.HeadingLevel="Level1" />
+            <Border Style="{StaticResource InRangeChip}" HorizontalOptions="Start" IsVisible="{Binding HasActiveConsent}">
+                <Label Text="{Binding StatusText, StringFormat='Rıza: {0}'}" Style="{StaticResource ChipLabelInRange}" />
+            </Border>
+            <Border Style="{StaticResource OutOfRangeChip}" HorizontalOptions="Start" IsVisible="{Binding CanGiveConsent}">
+                <Label Text="{Binding StatusText, StringFormat='Rıza: {0}'}" Style="{StaticResource ChipLabelOutOfRange}" />
+            </Border>
+
+            <Label Text="Adı değiştir" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" SemanticProperties.HeadingLevel="Level2" />
+            <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                <Entry Text="{Binding NameInput}" MaxLength="200" FontSize="19" TextColor="{StaticResource Ink}" MinimumHeightRequest="56"
+                       SemanticProperties.Description="Kişinin adı" />
+            </Border>
+            <Label Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={StaticResource HasValue}}" Style="{StaticResource ErrorLabel}" />
+            <Button Text="Adı kaydet" Style="{StaticResource SecondaryButton}" Command="{Binding RenameCommand}" />
+
+            <Label Text="Rızalar" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" SemanticProperties.HeadingLevel="Level2" />
+            <Button Text="Rıza ver" Style="{StaticResource PrimaryButton}" Clicked="OnGiveConsentClicked" IsVisible="{Binding CanGiveConsent}" />
+            <Label Text="Henüz rıza kaydı yok." Style="{StaticResource BodyLabel}" x:Name="NoConsentsLabel" />
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Consents}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ConsentItem">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="6">
+                                <VerticalStackLayout Spacing="2" SemanticProperties.Description="{Binding AccessibleDescription}">
+                                    <Label Text="{Binding DateText}" Style="{StaticResource SectionLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                                    <Label Text="{Binding SubjectText}" Style="{StaticResource BodyLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                                    <Label Text="{Binding PurposesText}" Style="{StaticResource CaptionLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                                    <Label Text="{Binding StatusText, StringFormat='Durum: {0}'}" Style="{StaticResource SectionLabel}" AutomationProperties.IsInAccessibleTree="False" />
+                                </VerticalStackLayout>
+                                <Button Text="Rızayı geri al" Style="{StaticResource SecondaryButton}" IsVisible="{Binding IsActive}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PersonDetailViewModel}}, Path=WithdrawCommand}"
+                                        CommandParameter="{Binding .}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="{Binding Message}" IsVisible="{Binding Message, Converter={StaticResource HasValue}}" Style="{StaticResource SuccessLabel}" />
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource HasValue}}" Style="{StaticResource ErrorLabel}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

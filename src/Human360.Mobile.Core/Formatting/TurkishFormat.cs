@@ -66,4 +66,25 @@ public static class TurkishFormat
 
     /// <summary>"4 Ara": day and month, for chart ticks.</summary>
     public static string DayMonth(DateTime date) => $"{date.Day} {MonthAbbreviations[date.Month - 1]}";
+
+    private const string BackVowels = "aıouAIOU";
+    private const string FrontVowels = "eiöüEİÖÜ";
+
+    /// <summary>
+    /// Dative suffix after an apostrophe, by the last vowel of the last word: "Hasan Kaya" -> "Kaya'ya", "Ayşe" -> "Ayşe'ye",
+    /// "Hasan" -> "Hasan'a", "Mehmet" -> "Mehmet'e". Used in "Telefonu {ad}'a verin".
+    /// </summary>
+    public static string Dative(string name)
+    {
+        var word = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? string.Empty;
+        if (word.Length == 0) return string.Empty;
+        var back = true;
+        for (var i = word.Length - 1; i >= 0; i--)
+        {
+            if (BackVowels.Contains(word[i])) { back = true; break; }
+            if (FrontVowels.Contains(word[i])) { back = false; break; }
+        }
+        var endsInVowel = BackVowels.Contains(word[^1]) || FrontVowels.Contains(word[^1]);
+        return $"{word}'{(endsInVowel ? "y" : string.Empty)}{(back ? "a" : "e")}";
+    }
 }

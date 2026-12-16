@@ -128,3 +128,24 @@ public class MeasurementRulesTests
     public void Elder_age(int y, int m, int d, int expected) =>
         Assert.Equal(expected, new Elder(1, "Ayşe Demir", new DateOnly(1948, 3, 12)).AgeOn(new DateOnly(y, m, d)));
 }
+
+public class ElderDomainTests
+{
+    [Fact]
+    public void Age_from_birth_year_only_and_unknown()
+    {
+        var today = new DateOnly(2026, 12, 16);
+        Assert.Equal(76, Elder.Create("Ali", 1950).AgeOn(today));
+        Assert.Null(Elder.Create("Ali", null).AgeOn(today));
+    }
+
+    [Fact]
+    public void Name_is_required_trimmed_and_renamable()
+    {
+        Assert.Throws<ArgumentException>(() => Elder.Create("  ", null));
+        var e = Elder.Create("  Ali ", null);
+        Assert.Equal("Ali", e.FullName);
+        e.Rename(" Veli ");
+        Assert.Equal("Veli", e.FullName);
+    }
+}

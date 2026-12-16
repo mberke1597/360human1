@@ -13,8 +13,19 @@ public class SessionReloadTests
     {
         public Task<CodeRequestInfo> RequestCodeAsync(string phone, CancellationToken ct) => inner.RequestCodeAsync(phone, ct);
         public Task<AuthTokens> VerifyCodeAsync(string phone, string code, CancellationToken ct) => inner.VerifyCodeAsync(phone, code, ct);
+        public Task<AuthTokens> SignInWithGoogleAsync(string idToken, CancellationToken ct) => inner.SignInWithGoogleAsync(idToken, ct);
+        public Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct) => inner.RequestEmailCodeAsync(email, ct);
+        public Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct) => inner.VerifyEmailCodeAsync(email, code, ct);
+        public Task<AuthUser> UpdateProfileAsync(string fullName, string phone, CancellationToken ct) => inner.UpdateProfileAsync(fullName, phone, ct);
         public Task<Me> GetMeAsync(CancellationToken ct) => inner.GetMeAsync(ct);
         public Task SignOutAsync(CancellationToken ct) => inner.SignOutAsync(ct);
+        public Task<IReadOnlyList<ElderListItem>> GetEldersAsync(CancellationToken ct) => inner.GetEldersAsync(ct);
+        public Task<ElderListItem> CreateElderAsync(CreateElderRequest request, CancellationToken ct) => inner.CreateElderAsync(request, ct);
+        public Task<Elder> RenameElderAsync(int elderId, string displayName, CancellationToken ct) => inner.RenameElderAsync(elderId, displayName, ct);
+        public Task<Notice> GetCurrentNoticeAsync(CancellationToken ct) => inner.GetCurrentNoticeAsync(ct);
+        public Task<ConsentRecord> RecordConsentAsync(int elderId, RecordConsentRequest request, CancellationToken ct) => inner.RecordConsentAsync(elderId, request, ct);
+        public Task<IReadOnlyList<ConsentRecord>> GetConsentsAsync(int elderId, CancellationToken ct) => inner.GetConsentsAsync(elderId, ct);
+        public Task<ConsentRecord> WithdrawConsentAsync(int elderId, int consentId, CancellationToken ct) => inner.WithdrawConsentAsync(elderId, consentId, ct);
 
         private bool _gateUsed;
         public List<int> ElderCalls { get; } = [];

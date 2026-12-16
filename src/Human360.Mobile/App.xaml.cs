@@ -9,7 +9,7 @@ public partial class App : Application
 	private readonly IServiceProvider _services;
 	private readonly SessionService _session;
 	private Window? _window;
-	private bool? _showingShell;
+	private int? _showing;
 
 	public App(IServiceProvider services, SessionService session)
 	{
@@ -29,6 +29,10 @@ public partial class App : Application
 			BackgroundColor = Colors.White,
 			Content = new ActivityIndicator { IsRunning = true, Color = Color.FromArgb("#E0694B"), VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center },
 		});
+		// Android creates a new window when the activity is recreated (back out, then open again): the new window
+		// starts on the loading page, so forget what the old one showed or ShowForState would never replace it.
+		_showing = null;
+		_session.PropertyChanged -= OnSessionPropertyChanged;
 		_session.PropertyChanged += OnSessionPropertyChanged;
 		_ = RestoreAsync();
 		return _window;
@@ -50,15 +54,21 @@ public partial class App : Application
 	/// <summary>Shows the tabs while signed in and the sign-in screens otherwise. Session changes arrive on the UI thread.</summary>
 	private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
-		if (e.PropertyName == nameof(SessionService.IsSignedIn)) ShowForState();
+		if (e.PropertyName is nameof(SessionService.IsSignedIn) or nameof(SessionService.NeedsProfile)) ShowForState();
 	}
 
 	private void ShowForState()
 	{
 		if (_window is null) return;
-		var shell = _session.IsSignedIn;
-		if (_showingShell == shell) return;
-		_showingShell = shell;
-		_window.Page = shell ? new AppShell() : _services.GetRequiredService<SignInPage>();
+		// 0 sign-in, 1 profile ("Sizi tanıyalım"), 2 tabs.
+		var state = !_session.IsSignedIn ? 0 : _session.NeedsProfile ? 1 : 2;
+		if (_showing == state) return;
+		_showing = state;
+		_window.Page = state switch
+		{
+			0 => new NavigationPage(_services.GetRequiredService<AccountSignInPage>()) { BarBackgroundColor = Colors.White },
+			1 => _services.GetRequiredService<ProfilePage>(),
+			_ => new AppShell(),
+		};
 	}
 }

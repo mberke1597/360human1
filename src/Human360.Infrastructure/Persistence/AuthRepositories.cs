@@ -31,6 +31,70 @@ public sealed class UserRepository(Human360DbContext db) : IUserRepository
             return await db.Users.FirstAsync(u => u.PhoneNumber == phoneNumber, ct);
         }
     }
+
+    public async Task<User> GetOrCreateByEmailAsync(string email, DateTime nowUtc, CancellationToken ct = default)
+    {
+        var existing = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (existing is not null) return existing;
+
+        var user = User.FromEmail(email, nowUtc);
+        db.Users.Add(user);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return user;
+        }
+        catch (DbUpdateException)
+        {
+            db.Entry(user).State = EntityState.Detached;
+            return await db.Users.FirstAsync(u => u.Email == email, ct);
+        }
+    }
+
+    public async Task<User?> GetOrCreateByGoogleAsync(string sub, string email, DateTime nowUtc, CancellationToken ct = default)
+    {
+        var bySub = await db.Users.FirstOrDefaultAsync(u => u.GoogleSub == sub, ct);
+        if (bySub is not null) return bySub; // the Google e-mail may have changed: the sub is the identity, the stored e-mail stays
+
+        var byEmail = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (byEmail is not null)
+        {
+            if (byEmail.GoogleSub is not null) return null; // that address belongs to a user linked to another Google account
+            byEmail.LinkGoogle(sub, email);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return byEmail;
+            }
+            catch (DbUpdateException)
+            {
+                db.Entry(byEmail).State = EntityState.Detached;
+                return await db.Users.FirstOrDefaultAsync(u => u.GoogleSub == sub, ct); // a parallel sign-in linked it
+            }
+        }
+
+        var user = User.FromGoogle(sub, email, nowUtc);
+        db.Users.Add(user);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return user;
+        }
+        catch (DbUpdateException)
+        {
+            db.Entry(user).State = EntityState.Detached;
+            return await db.Users.FirstOrDefaultAsync(u => u.GoogleSub == sub, ct);
+        }
+    }
+
+    public async Task<bool> UpdateProfileAsync(int id, string fullName, string contactPhone, CancellationToken ct = default)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null) return false;
+        user.UpdateProfile(fullName, contactPhone);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
 }
 
 public sealed class SignInCodeRepository(Human360DbContext db) : ISignInCodeRepository
@@ -42,12 +106,12 @@ public sealed class SignInCodeRepository(Human360DbContext db) : ISignInCodeRepo
     }
 
     public Task<SignInCode?> GetLatestOpenAsync(string phoneNumber, CancellationToken ct = default) =>
-        db.SignInCodes.Where(c => c.PhoneNumber == phoneNumber && c.ConsumedAt == null)
+        db.SignInCodes.Where(c => c.Identifier == phoneNumber && c.ConsumedAt == null)
             .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id).FirstOrDefaultAsync(ct);
 
     public async Task<DateTime?> GetLatestCreatedAtAsync(string phoneNumber, CancellationToken ct = default)
     {
-        var latest = await db.SignInCodes.AsNoTracking().Where(c => c.PhoneNumber == phoneNumber)
+        var latest = await db.SignInCodes.AsNoTracking().Where(c => c.Identifier == phoneNumber)
             .OrderByDescending(c => c.CreatedAt).Select(c => (DateTime?)c.CreatedAt).FirstOrDefaultAsync(ct);
         return latest;
     }
@@ -56,7 +120,7 @@ public sealed class SignInCodeRepository(Human360DbContext db) : ISignInCodeRepo
     {
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            var open = await db.SignInCodes.Where(c => c.PhoneNumber == phoneNumber && c.ConsumedAt == null).ToListAsync(ct);
+            var open = await db.SignInCodes.Where(c => c.Identifier == phoneNumber && c.ConsumedAt == null).ToListAsync(ct);
             if (open.Count == 0) return;
             foreach (var c in open) c.Consume(nowUtc);
             try
@@ -89,7 +153,7 @@ public sealed class SignInCodeRepository(Human360DbContext db) : ISignInCodeRepo
     public async Task<PhoneCodeActivity> GetActivitySinceAsync(string phoneNumber, DateTime sinceUtc, CancellationToken ct = default)
     {
         var rows = await db.SignInCodes.AsNoTracking()
-            .Where(c => c.PhoneNumber == phoneNumber && c.CreatedAt > sinceUtc)
+            .Where(c => c.Identifier == phoneNumber && c.CreatedAt > sinceUtc)
             .Select(c => new { c.CreatedAt, c.FailedAttempts }).ToListAsync(ct);
         return new PhoneCodeActivity(rows.Count, rows.Sum(r => r.FailedAttempts), rows.Count == 0 ? null : rows.Min(r => r.CreatedAt));
     }

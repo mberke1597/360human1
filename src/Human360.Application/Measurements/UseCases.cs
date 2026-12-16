@@ -85,12 +85,17 @@ public sealed class GetMeasurement(IMeasurementRepository measurements)
     }
 }
 
-public sealed class AddMeasurement(IElderRepository elders, IMeasurementRepository measurements, TimeProvider clock)
+public sealed class AddMeasurement(IElderRepository elders, IMeasurementRepository measurements, IConsentRepository consents, TimeProvider clock)
 {
     public async Task<Result<MeasurementDto>> ExecuteAsync(int elderId, AddMeasurementRequest? request, CancellationToken ct = default)
     {
         if (!await elders.ExistsAsync(elderId, ct))
             return Result<MeasurementDto>.NotFound(Messages.ElderNotFound(elderId));
+
+        // KVKK: no new health data without the elder's active explicit consent. Withdrawal applies on the next write.
+        if (!Human360.Domain.Consents.Consent.CoversRequired(
+                await consents.ListByElderAsync(elderId, ct), Human360.Domain.Consents.ConsentPurposes.RequiredForWriting))
+            return Result<MeasurementDto>.ConsentRequired(Messages.ConsentRequired);
 
         var errors = new ValidationErrors();
         if (request is null)

@@ -16,6 +16,34 @@
                 <Button Text="Çıkış yap" Style="{StaticResource SecondaryButton}" Clicked="OnSignOutClicked" />
             </VerticalStackLayout>
 
+            <!-- Kişiler (P3): everybody the user records for, with the consent status. -->
+            <VerticalStackLayout Spacing="8" BindingContext="{Binding People}" x:DataType="vm:PeopleViewModel" x:Name="PeopleSection">
+                <Label Text="Kişiler" Style="{StaticResource SectionHeadingLabel}" SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource HasValue}}" Style="{StaticResource ErrorLabel}" />
+                <Label Text="{x:Static vm:PeopleViewModel.EmptyText}" IsVisible="{Binding IsEmpty}" Style="{StaticResource BodyLabel}" />
+                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding People}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PersonItem">
+                            <Border Style="{StaticResource Card}" SemanticProperties.Description="{Binding AccessibleDescription}" SemanticProperties.Hint="Ayrıntılar için dokunun">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnPersonTapped" CommandParameter="{Binding Id}" />
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="48">
+                                    <Label Text="{Binding Name}" Style="{StaticResource SectionLabel}" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
+                                    <Border Grid.Column="1" Style="{StaticResource InRangeChip}" VerticalOptions="Center" IsVisible="{Binding IsActive}" AutomationProperties.IsInAccessibleTree="False">
+                                        <Label Text="{Binding StatusText}" Style="{StaticResource ChipLabelInRange}" AutomationProperties.IsInAccessibleTree="False" />
+                                    </Border>
+                                    <Border Grid.Column="1" Style="{StaticResource OutOfRangeChip}" VerticalOptions="Center" IsVisible="{Binding IsNotActive}" AutomationProperties.IsInAccessibleTree="False">
+                                        <Label Text="{Binding StatusText}" Style="{StaticResource ChipLabelOutOfRange}" AutomationProperties.IsInAccessibleTree="False" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Button Text="Kişi ekle" Style="{StaticResource SecondaryButton}" Clicked="OnAddPersonClicked" />
+            </VerticalStackLayout>
+
             <Label Text="Hakkında" Margin="0,8,0,0" Style="{StaticResource SectionHeadingLabel}" SemanticProperties.HeadingLevel="Level1" />
             <Label Text="{Binding AboutText}" Style="{StaticResource BodyLabel}" />
 

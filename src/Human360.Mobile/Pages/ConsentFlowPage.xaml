@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
+             x:Class="Human360.Mobile.Pages.ConsentFlowPage"
+             x:DataType="vm:ConsentFlowViewModel"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False"
+             BackgroundColor="{StaticResource Surface}">
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Padding="20,24,20,16" Spacing="14">
+                <Label x:Name="Heading" Text="{Binding StepTitle}" Style="{StaticResource TitleLabel}" SemanticProperties.HeadingLevel="Level1" />
+
+                <!-- Kişi ekle -->
+                <VerticalStackLayout Spacing="10" IsVisible="{Binding IsCreateStep}">
+                    <Label Text="Adı" Style="{StaticResource SectionLabel}" />
+                    <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                        <Entry Text="{Binding NameInput}" Placeholder="Örn. Hasan Kaya" FontSize="19" TextColor="{StaticResource Ink}"
+                               MinimumHeightRequest="56" MaxLength="200" ReturnType="Next" SemanticProperties.Description="Kişinin adı" />
+                    </Border>
+                    <Label Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={StaticResource HasValue}}" Style="{StaticResource ErrorLabel}" />
+                    <Label Text="Doğum yılı (isteğe bağlı)" Style="{StaticResource SectionLabel}" Margin="0,6,0,0" />
+                    <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                        <Entry Text="{Binding BirthYearInput}" Placeholder="Örn. 1945" Keyboard="Numeric" FontSize="19" TextColor="{StaticResource Ink}"
+                               MinimumHeightRequest="56" MaxLength="4" ReturnType="Done" SemanticProperties.Description="Doğum yılı, isteğe bağlı" />
+                    </Border>
+                    <Label Text="{Binding BirthYearError}" IsVisible="{Binding BirthYearError, Converter={StaticResource HasValue}}" Style="{StaticResource ErrorLabel}" />
+                </VerticalStackLayout>
+
+                <!-- Telefonu verin -->
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding IsHandoverStep}">
+                    <Label Text="{Binding HandoverText}" FontSize="24" FontFamily="FigtreeSemiBold" TextColor="{StaticResource Ink}" />
+                </VerticalStackLayout>
+
+                <!-- Aydınlatma metni -->
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding IsNoticeStep}">
+                    <Border BackgroundColor="{StaticResource PeachStrong}" Stroke="{StaticResource CoralText}" StrokeThickness="2" Padding="14,10"
+                            IsVisible="{Binding IsDraft}">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                        <Label Text="{x:Static vm:ConsentFlowViewModel.DraftBannerText}" Style="{StaticResource SectionLabel}" TextColor="{StaticResource CoralText}" />
+                    </Border>
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Coral}" />
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasNotice}">
+                        <Label Text="{Binding NoticeText}" FontSize="19" FontFamily="FigtreeRegular" TextColor="{StaticResource Ink}" LineHeight="1.3" />
+                    </Border>
+                    <Button Text="Yeniden dene" Style="{StaticResource SecondaryButton}" Command="{Binding LoadNoticeCommand}"
+                            IsVisible="{Binding ShowNoticeRetry}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasNotice}" MinimumHeightRequest="56">
+                        <CheckBox IsChecked="{Binding NoticeAcknowledged}" Color="{StaticResource CoralText}" Scale="1.4" VerticalOptions="Center"
+                                  MinimumWidthRequest="48" MinimumHeightRequest="48" SemanticProperties.Description="Okudum, anladım" />
+                        <Label Grid.Column="1" Text="Okudum, anladım" FontSize="20" FontFamily="FigtreeSemiBold" TextColor="{StaticResource Ink}" VerticalOptions="Center">
+                            <Label.GestureRecognizers><TapGestureRecognizer Tapped="OnAcknowledgeLabelTapped" /></Label.GestureRecognizers>
+                        </Label>
+                    </Grid>
+                </VerticalStackLayout>
+
+                <!-- Açık rıza -->
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding IsConsentStep}">
+                    <Label Text="{Binding ConsentIntroText}" FontSize="20" FontFamily="FigtreeSemiBold" TextColor="{StaticResource Ink}" />
+                    <Border Style="{StaticResource Card}"><Label Text="{Binding HealthPurposeLine, StringFormat='1. {0}'}" Style="{StaticResource BodyLabel}" /></Border>
+                    <Border Style="{StaticResource Card}"><Label Text="{Binding TransferPurposeLine, StringFormat='2. {0}'}" Style="{StaticResource BodyLabel}" /></Border>
+                    <Label Text="Rızanızı daha sonra Ayarlar bölümünden geri alabilirsiniz." Style="{StaticResource CaptionLabel}" />
+
+                    <VerticalStackLayout Spacing="10" IsVisible="{Binding IsRepresentative}">
+                        <Label Text="Yasal temsilcinin adı" Style="{StaticResource SectionLabel}" />
+                        <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                            <Entry Text="{Binding RepresentativeName}" MaxLength="100" FontSize="19" TextColor="{StaticResource Ink}" MinimumHeightRequest="56"
+                                   SemanticProperties.Description="Yasal temsilcinin adı" />
+                        </Border>
+                        <Label Text="{Binding RepresentativeNameError}" IsVisible="{Binding RepresentativeNameError, Converter={StaticResource HasValue}}" Style="{StaticResource ErrorLabel}" />
+                        <Label Text="Yakınlık (örn. oğlu, kızı, eşi)" Style="{StaticResource SectionLabel}" />
+                        <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                            <Entry Text="{Binding RepresentativeRelation}" MaxLength="50" FontSize="19" TextColor="{StaticResource Ink}" MinimumHeightRequest="56"
+                                   SemanticProperties.Description="Yakınlık" />
+                        </Border>
+                        <Label Text="{Binding RepresentativeRelationError}" IsVisible="{Binding RepresentativeRelationError, Converter={StaticResource HasValue}}" Style="{StaticResource ErrorLabel}" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinimumHeightRequest="56">
+                            <CheckBox IsChecked="{Binding AttestationConfirmed}" Color="{StaticResource CoralText}" Scale="1.4" VerticalOptions="Center"
+                                      MinimumWidthRequest="48" MinimumHeightRequest="48" SemanticProperties.Description="Yasal temsilci olduğumu onaylıyorum" />
+                            <Label Grid.Column="1" Text="Bu kişinin yasal temsilcisi olduğumu onaylıyorum." FontSize="19" FontFamily="FigtreeSemiBold" TextColor="{StaticResource Ink}" VerticalOptions="Center">
+                                <Label.GestureRecognizers><TapGestureRecognizer Tapped="OnAttestationLabelTapped" /></Label.GestureRecognizers>
+                            </Label>
+                        </Grid>
+                        <Label Text="{Binding AttestationError}" IsVisible="{Binding AttestationError, Converter={StaticResource HasValue}}" Style="{StaticResource ErrorLabel}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- Rıza kaydedildi -->
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding IsDoneStep}">
+                    <Label Text="{x:Static vm:ConsentFlowViewModel.DoneText}" FontSize="22" FontFamily="FigtreeSemiBold" TextColor="{StaticResource Ink}" />
+                </VerticalStackLayout>
+
+                <Label x:Name="StatusLabel" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={StaticResource HasValue}}"
+                       Style="{StaticResource ErrorLabel}" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Buttons stay on screen while the notice text scrolls. -->
+        <VerticalStackLayout Grid.Row="1" Padding="20,8,20,12" Spacing="8" BackgroundColor="{StaticResource Surface}">
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsCreateStep}">
+                <Button Text="Devam" Style="{StaticResource PrimaryButton}" Command="{Binding CreateElderCommand}" />
+                <Button Text="Vazgeç" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsHandoverStep}">
+                <Button Text="{Binding ElderButtonText}" Style="{StaticResource PrimaryButton}" Command="{Binding ContinueAsElderCommand}" />
+                <Button Text="{x:Static vm:ConsentFlowViewModel.RepresentativeButtonText}" Style="{StaticResource SecondaryButton}" Command="{Binding ContinueAsRepresentativeCommand}" />
+                <Button Text="Vazgeç" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsNoticeStep}">
+                <Button Text="Devam" Style="{StaticResource PrimaryButton}" Command="{Binding AcceptNoticeCommand}" />
+                <Button Text="Geri" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsConsentStep}">
+                <Button Text="Onaylıyorum" Style="{StaticResource PrimaryButton}" Command="{Binding ApproveCommand}" />
+                <Button Text="Vazgeç" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsDoneStep}">
+                <Button Text="Ölçüm ekle" Style="{StaticResource PrimaryButton}" Command="{Binding AddFirstReadingCommand}" />
+                <Button Text="Sonra" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

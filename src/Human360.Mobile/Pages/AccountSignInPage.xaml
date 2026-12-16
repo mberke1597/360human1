@@ -3,15 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:Human360.Mobile.Controls"
              xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
-             x:Class="Human360.Mobile.Pages.SignInPage"
-             x:DataType="vm:SignInViewModel"
+             x:Class="Human360.Mobile.Pages.AccountSignInPage"
+             x:DataType="vm:AccountSignInViewModel"
              Title="Giriş"
              Shell.NavBarIsVisible="False"
+             NavigationPage.HasNavigationBar="False"
              BackgroundColor="{StaticResource Surface}">
 
-    <!-- Design 2 "Giriş" (phone) and 3 "Kodu girin" (code) as two steps of one page. Phone only: no e-mail option. -->
+    <!-- Designs "Giriş" (Google or e-mail) and "Kodu yazın" (e-mail code). No password, no checkbox. -->
     <ScrollView>
-        <VerticalStackLayout Padding="24,16,24,28" Spacing="14">
+        <VerticalStackLayout x:Name="Root" Padding="24,16,24,28" Spacing="14">
 
             <Button x:Name="BackButton"
                     Text="←"
@@ -29,29 +30,55 @@
                    SemanticProperties.HeadingLevel="Level1" />
             <Label Text="{Binding Subtitle}" Style="{StaticResource BodyLabel}" />
 
-            <!-- Step 1: phone number -->
-            <VerticalStackLayout Spacing="8" Margin="0,12,0,0" IsVisible="{Binding IsPhoneStep}">
-                <Label Text="Telefon numaranız" Style="{StaticResource SectionLabel}" />
+            <!-- Step 1: Google or e-mail -->
+            <VerticalStackLayout Spacing="12" Margin="0,12,0,0" IsVisible="{Binding IsChooseStep}">
+                <Border BackgroundColor="White" Stroke="{StaticResource Ink}" StrokeThickness="1.5" Padding="16,0" MinimumHeightRequest="60">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding GoogleSignInCommand}" />
+                    </Border.GestureRecognizers>
+                    <HorizontalStackLayout Spacing="12" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Image Source="google_g.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                        <Label Text="Google ile devam et" FontFamily="FigtreeBold" FontSize="19" TextColor="{StaticResource Ink}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <SemanticProperties.Description>Google ile devam et</SemanticProperties.Description>
+                </Border>
+
+                <VerticalStackLayout x:Name="EmailSection" Spacing="14">
+                <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12" Margin="0,4">
+                    <BoxView Grid.Column="0" HeightRequest="1" Color="{StaticResource Peach}" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="veya" Style="{StaticResource CaptionLabel}" />
+                    <BoxView Grid.Column="2" HeightRequest="1" Color="{StaticResource Peach}" VerticalOptions="Center" />
+                </Grid>
+
+                <Label Text="E-posta adresiniz" Style="{StaticResource SectionLabel}" />
                 <Border Stroke="{StaticResource Coral}" StrokeThickness="2" Padding="18,0" BackgroundColor="{StaticResource Surface}">
                     <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
-                    <Entry x:Name="PhoneEntry"
-                           Text="{Binding PhoneInput}"
-                           Placeholder="0555 000 00 00"
-                           Keyboard="Telephone"
+                    <Entry x:Name="EmailEntry"
+                           Text="{Binding Email}"
+                           Placeholder="ad@ornek.com"
+                           Keyboard="Email"
                            FontSize="19"
                            TextColor="{StaticResource Ink}"
                            MinimumHeightRequest="56"
                            ReturnType="Done"
-                           SemanticProperties.Description="Telefon numaranız" />
+                           SemanticProperties.Description="E-posta adresiniz" />
                 </Border>
+                <Button Text="E-postama kod gönder" Style="{StaticResource PrimaryButton}" Command="{Binding SendCodeCommand}" />
+                </VerticalStackLayout>
+
                 <Border BackgroundColor="{StaticResource Peach}" StrokeThickness="0" Padding="16" Margin="0,12,0,0">
                     <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
-                    <Label Text="{x:Static vm:SignInViewModel.PrivacyNote}" Style="{StaticResource CaptionLabel}" />
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="{x:Static vm:AccountSignInViewModel.PrivacyNote}" Style="{StaticResource CaptionLabel}" />
+                        <Button x:Name="NoticeButton" Text="{x:Static vm:AccountSignInViewModel.NoticeLinkText}"
+                                BackgroundColor="Transparent" TextColor="{StaticResource CoralText}"
+                                FontFamily="FigtreeBold" FontSize="16" MinimumHeightRequest="48" HorizontalOptions="Start" Padding="0" />
+                    </VerticalStackLayout>
                 </Border>
-                <Button Text="Kod gönder" Style="{StaticResource PrimaryButton}" Command="{Binding SendCodeCommand}" Margin="0,8,0,0" />
             </VerticalStackLayout>
 
-            <!-- Step 2: six digits and a keypad -->
+            <!-- Step 2: six digits and a keypad (same as the phone screen) -->
             <VerticalStackLayout Spacing="12" Margin="0,12,0,0" IsVisible="{Binding IsCodeStep}">
                 <Grid ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="8" SemanticProperties.Description="{Binding CodeAccessibleText}">
                     <Border Grid.Column="0" Style="{StaticResource CodeBox}"><Label Text="{Binding CodeBoxes[0].Text}" Style="{StaticResource CodeDigit}" /></Border>

@@ -311,7 +311,7 @@ public sealed partial class HistoryViewModel : ObservableObject, IRecipient<Meas
         var elder = await _api.GetElderAsync(elderId, ct);
         ct.ThrowIfCancellationRequested();
         ElderName = elder.FullName;
-        ElderAgeText = $"{elder.Age} yaş";
+        ElderAgeText = elder.AgeText;
 
         var types = await _api.GetMeasurementTypesAsync(ct);
         ct.ThrowIfCancellationRequested();

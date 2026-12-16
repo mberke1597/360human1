@@ -37,7 +37,9 @@ public sealed class SessionService : ObservableObject
     private int? _selectedElderId;
     private int _generation;
     private bool _signedIn;
-    private string? _phoneNumber;
+    private UserProfile? _profile;
+    private SignInMethod _method;
+    private string? _suggestedName;
     private readonly IHumanApi? _api;
     private readonly ITokenStore? _store;
 
@@ -86,8 +88,41 @@ public sealed class SessionService : ObservableObject
     /// <summary>The signed-in user's phone number (E.164), for display; null when signed out.</summary>
     public string? PhoneNumber
     {
-        get { lock (_gate) return _phoneNumber; }
+        get { lock (_gate) return _profile?.Phone; }
     }
+
+    /// <summary>Who the user is, as the server last said; null when signed out or when restored offline.</summary>
+    public UserProfile? Profile
+    {
+        get { lock (_gate) return _profile; }
+    }
+
+    /// <summary>True while signed in but name and phone are not saved yet: the app shows "Sizi tanıyalım" before the tabs.</summary>
+    public bool NeedsProfile
+    {
+        get { lock (_gate) return _signedIn && _profile is { ProfileComplete: false }; }
+    }
+
+    /// <summary>How this session was started (this run only; unknown after a restore).</summary>
+    public SignInMethod Method
+    {
+        get { lock (_gate) return _method; }
+    }
+
+    /// <summary>The name Google gave, to prefill the profile form; null otherwise.</summary>
+    public string? SuggestedName
+    {
+        get { lock (_gate) return _suggestedName; }
+    }
+
+    /// <summary>After "Sizi tanıyalım" was saved: replaces the profile (no elder change, no reset) and lets the app move on.</summary>
+    public void ApplyProfile(AuthUser user) => _dispatch(() =>
+    {
+        lock (_gate) _profile = UserProfile.From(user);
+        OnPropertyChanged(nameof(Profile));
+        OnPropertyChanged(nameof(PhoneNumber));
+        OnPropertyChanged(nameof(NeedsProfile));
+    });
 
     /// <summary>Starts at 0 and grows with every reset or elder change. A view model that loaded under another generation reloads.</summary>
     public int Generation
@@ -139,7 +174,7 @@ public sealed class SessionService : ObservableObject
             var me = await api.GetMeAsync(ct);
             var elderId = PickElder(me, stored.ElderId);
             if (elderId != stored.ElderId) await SaveElderAsync(store, elderId);
-            _dispatch(() => ResetCore(elderId, signedIn: true, me.User.PhoneNumber));
+            _dispatch(() => ResetCore(elderId, signedIn: true, UserProfile.From(me.User)));
             return RestoreResult.SignedIn;
         }
         catch (ApiUnauthorizedException)
@@ -150,7 +185,7 @@ public sealed class SessionService : ObservableObject
         }
         catch (HumanApiException)
         {
-            _dispatch(() => ResetCore(stored.ElderId, signedIn: true, stored.PhoneNumber));
+            _dispatch(() => ResetCore(stored.ElderId, signedIn: true, null));
             return RestoreResult.Offline;
         }
     }
@@ -159,7 +194,8 @@ public sealed class SessionService : ObservableObject
     /// After the code was verified: keeps the tokens in the store, loads the user's elders, selects one and signs in.
     /// If the elders cannot be loaded the sign-in is undone (tokens wiped) and the error is rethrown.
     /// </summary>
-    public async Task CompleteSignInAsync(AuthTokens tokens, CancellationToken ct = default)
+    public async Task CompleteSignInAsync(AuthTokens tokens, CancellationToken ct = default,
+        SignInMethod method = SignInMethod.Unknown, string? suggestedName = null)
     {
         var api = _api ?? throw new InvalidOperationException("SessionService needs an IHumanApi to sign in.");
         var store = _store ?? throw new InvalidOperationException("SessionService needs an ITokenStore to sign in.");
@@ -169,7 +205,12 @@ public sealed class SessionService : ObservableObject
             var me = await api.GetMeAsync(ct);
             var elderId = PickElder(me, null);
             await SaveElderAsync(store, elderId);
-            _dispatch(() => ResetCore(elderId, signedIn: true, me.User.PhoneNumber));
+            lock (_gate)
+            {
+                _method = method;
+                _suggestedName = suggestedName;
+            }
+            _dispatch(() => ResetCore(elderId, signedIn: true, UserProfile.From(me.User)));
         }
         catch
         {
@@ -221,7 +262,7 @@ public sealed class SessionService : ObservableObject
         if (await store.GetAsync() is { } current) await store.SetAsync(current with { ElderId = elderId });
     }
 
-    private void ResetCore(int? selectedElderId, bool? signedIn = null, string? phoneNumber = null)
+    private void ResetCore(int? selectedElderId, bool? signedIn = null, UserProfile? profile = null)
     {
         CancellationTokenSource old;
         int generation;
@@ -233,7 +274,12 @@ public sealed class SessionService : ObservableObject
             if (signedIn is { } value)
             {
                 _signedIn = value;
-                _phoneNumber = value ? phoneNumber : null;
+                _profile = value ? profile : null;
+                if (!value)
+                {
+                    _method = SignInMethod.Unknown;
+                    _suggestedName = null;
+                }
             }
             generation = ++_generation;
         }
@@ -253,9 +299,19 @@ public sealed class SessionService : ObservableObject
         OnPropertyChanged(nameof(Generation));
         OnPropertyChanged(nameof(IsSignedIn));
         OnPropertyChanged(nameof(PhoneNumber));
+        OnPropertyChanged(nameof(Profile));
+        OnPropertyChanged(nameof(NeedsProfile));
         _messenger.Send(new SessionChangedMessage(generation, selectedElderId));
     }
 }
 
 /// <summary>One consistent read of the session: see <see cref="SessionService.Snapshot"/>.</summary>
 public readonly record struct SessionSnapshot(int Generation, int? SelectedElderId, CancellationToken Token);
+
+public enum SignInMethod { Unknown, Google, Email, Phone }
+
+/// <summary>The signed-in person's own details (GET /api/me).</summary>
+public sealed record UserProfile(int Id, string? FullName, string? Email, string? Phone, bool ProfileComplete)
+{
+    public static UserProfile From(AuthUser user) => new(user.Id, user.FullName, user.Email, user.Phone, user.ProfileComplete);
+}

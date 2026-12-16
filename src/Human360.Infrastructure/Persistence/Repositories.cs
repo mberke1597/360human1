@@ -1,4 +1,6 @@
 using Human360.Application.Abstractions;
+using Human360.Domain.Auth;
+using Human360.Domain.Consents;
 using Human360.Domain.Elders;
 using Human360.Domain.Measurements;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +14,57 @@ public sealed class ElderRepository(Human360DbContext db) : IElderRepository
 
     public Task<bool> ExistsAsync(int id, CancellationToken ct = default) =>
         db.Elders.AnyAsync(e => e.Id == id, ct);
+
+    public async Task AddWithOwnerAsync(Elder elder, ElderAccess ownerAccess, CancellationToken ct = default)
+    {
+        db.Elders.Add(elder);
+        await db.SaveChangesAsync(ct);
+        try
+        {
+            db.ElderAccesses.Add(new ElderAccess(ownerAccess.UserId, elder.Id, ownerAccess.Role, ownerAccess.CreatedAt));
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            // Never leave an elder nobody can reach.
+            db.ChangeTracker.Clear();
+            await db.Elders.Where(e => e.Id == elder.Id).ExecuteDeleteAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    public async Task<bool> RenameAsync(int id, string fullName, CancellationToken ct = default)
+    {
+        var elder = await db.Elders.FirstOrDefaultAsync(e => e.Id == id, ct);
+        if (elder is null) return false;
+        elder.Rename(fullName);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+}
+
+public sealed class ConsentRepository(Human360DbContext db) : IConsentRepository
+{
+    public async Task AddAsync(Consent consent, CancellationToken ct = default)
+    {
+        db.Consents.Add(consent);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<Consent>> ListByElderAsync(int elderId, CancellationToken ct = default) =>
+        await db.Consents.AsNoTracking().Where(c => c.ElderId == elderId)
+            .OrderByDescending(c => c.GivenAt).ThenByDescending(c => c.Id).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Consent>> ListByEldersAsync(IReadOnlyCollection<int> elderIds, CancellationToken ct = default) =>
+        await db.Consents.AsNoTracking().Where(c => elderIds.Contains(c.ElderId)).ToListAsync(ct);
+
+    public Task<Consent?> GetForUpdateAsync(int elderId, int consentId, CancellationToken ct = default) =>
+        db.Consents.FirstOrDefaultAsync(c => c.ElderId == elderId && c.Id == consentId, ct);
+
+    public async Task SaveAsync(Consent consent, CancellationToken ct = default) => await db.SaveChangesAsync(ct);
+
+    public async Task<IReadOnlyList<Consent>> ListActiveForUpdateAsync(int elderId, CancellationToken ct = default) =>
+        await db.Consents.Where(c => c.ElderId == elderId && c.Status == ConsentStatus.Active).ToListAsync(ct);
 }
 
 public sealed class MeasurementRepository(Human360DbContext db) : IMeasurementRepository

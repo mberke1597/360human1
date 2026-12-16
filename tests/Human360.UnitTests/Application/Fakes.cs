@@ -1,5 +1,7 @@
 using System.Reflection;
 using Human360.Application.Abstractions;
+using Human360.Domain.Auth;
+using Human360.Domain.Consents;
 using Human360.Domain.Elders;
 using Human360.Domain.Measurements;
 
@@ -17,6 +19,45 @@ internal sealed class FakeElderRepository(params Elder[] elders) : IElderReposit
 
     public Task<bool> ExistsAsync(int id, CancellationToken ct = default) =>
         Task.FromResult(elders.Any(e => e.Id == id));
+
+    public Task AddWithOwnerAsync(Elder elder, ElderAccess ownerAccess, CancellationToken ct = default) => Task.CompletedTask;
+
+    public Task<bool> RenameAsync(int id, string fullName, CancellationToken ct = default) => Task.FromResult(false);
+}
+
+internal sealed class FakeConsentRepository : IConsentRepository
+{
+    public List<Consent> Items { get; } = [];
+
+    /// <summary>A repository holding one active consent for elder <paramref name="elderId"/> covering all purposes.</summary>
+    public static FakeConsentRepository WithConsent(params int[] elderIds)
+    {
+        var repo = new FakeConsentRepository();
+        foreach (var id in elderIds)
+            repo.Items.Add(new Consent(id, ConsentSubject.Elder, null, null, false, "v", "h", ConsentPurposes.All, 1, DateTime.UtcNow));
+        return repo;
+    }
+
+    public Task AddAsync(Consent consent, CancellationToken ct = default)
+    {
+        typeof(Consent).GetProperty(nameof(Consent.Id))!.SetValue(consent, Items.Count + 1);
+        Items.Add(consent);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<Consent>> ListByElderAsync(int elderId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Consent>>(Items.Where(c => c.ElderId == elderId).OrderByDescending(c => c.Id).ToList());
+
+    public Task<IReadOnlyList<Consent>> ListByEldersAsync(IReadOnlyCollection<int> elderIds, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Consent>>(Items.Where(c => elderIds.Contains(c.ElderId)).ToList());
+
+    public Task<Consent?> GetForUpdateAsync(int elderId, int consentId, CancellationToken ct = default) =>
+        Task.FromResult(Items.FirstOrDefault(c => c.ElderId == elderId && c.Id == consentId));
+
+    public Task SaveAsync(Consent consent, CancellationToken ct = default) => Task.CompletedTask;
+
+    public Task<IReadOnlyList<Consent>> ListActiveForUpdateAsync(int elderId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Consent>>(Items.Where(c => c.ElderId == elderId && c.Status == ConsentStatus.Active).ToList());
 }
 
 internal sealed class FakeMeasurementRepository : IMeasurementRepository

@@ -9,7 +9,9 @@ public enum ResultStatus
     Unavailable,
     /// <summary>Not signed in, or the credential (code, refresh token) is not valid.</summary>
     Unauthorized,
-    RateLimited
+    RateLimited,
+    /// <summary>The elder has no active explicit consent (KVKK): writes are refused with 409.</summary>
+    ConsentRequired
 }
 
 /// <summary>Outcome of a use case. Validation errors are keyed by camelCase field name with Turkish messages.</summary>
@@ -38,6 +40,7 @@ public sealed class Result<T>
     public static Result<T> Ok(T value) => new(ResultStatus.Ok, value, null, NoErrors);
     public static Result<T> NotFound(string message) => new(ResultStatus.NotFound, default, message, NoErrors);
     public static Result<T> Conflict(string message) => new(ResultStatus.Conflict, default, message, NoErrors);
+    public static Result<T> ConsentRequired(string message) => new(ResultStatus.ConsentRequired, default, message, NoErrors);
     public static Result<T> Unavailable(string message) => new(ResultStatus.Unavailable, default, message, NoErrors);
     public static Result<T> Unauthorized(string message) => new(ResultStatus.Unauthorized, default, message, NoErrors);
     public static Result<T> RateLimited(string message, int retryAfterSeconds) =>
@@ -67,5 +70,6 @@ public static class Messages
 {
     public const string ClientIdReused = "Bu kayıt kimliği farklı bir ölçüm için kullanılmış.";
     public const string SaveUnavailable = "Kayıt şu anda kaydedilemedi, tekrar deneyin.";
+    public const string ConsentRequired = "Önce kişinin açık rızası alınmalı.";
     public static string ElderNotFound(int id) => $"{id} numaralı yaşlı bulunamadı.";
 }

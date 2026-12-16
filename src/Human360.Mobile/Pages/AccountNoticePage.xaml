@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Human360.Mobile.Core.ViewModels;assembly=Human360.Mobile.Core"
+             x:Class="Human360.Mobile.Pages.AccountNoticePage"
+             Title="Hesap aydınlatma metni"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="{StaticResource Surface}">
+    <VerticalStackLayout Padding="24,16,24,28" Spacing="14">
+        <Button Text="←" FontSize="26" BackgroundColor="Transparent" TextColor="{StaticResource Ink}" HorizontalOptions="Start"
+                MinimumWidthRequest="48" MinimumHeightRequest="48" Margin="-8,0,0,0" SemanticProperties.Description="Geri"
+                Clicked="OnBack" />
+        <Label Text="Hesap aydınlatma metni" Style="{StaticResource TitleLabel}" SemanticProperties.HeadingLevel="Level1" />
+        <Label Text="{x:Static vm:AccountSignInViewModel.NoticePlaceholder}" Style="{StaticResource BodyLabel}" />
+    </VerticalStackLayout>
+</ContentPage>

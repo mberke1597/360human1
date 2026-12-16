@@ -19,12 +19,19 @@ User-facing text (validation messages, display names) is **Turkish**; code, rout
 
 ## Authentication and per-elder authorization (P2, closes pentest F1/F2)
 
-Phone number plus a one-time code, no password. Tokens are opaque (`h360_...`), the server stores only hashes.
-- **Public** (no token): `GET /api/health`, `GET /api/measurement-types` (rule data), the four `/api/auth/*` sign-in calls except sign-out.
+Sign-in (D73): **Google** (`POST /api/auth/google`) and **e-mail plus a one-time code** (`/api/auth/email/*`); phone plus code is development only (see below). No password. Tokens are opaque (`h360_...`), the server stores only hashes.
+- **Public** (no token): `GET /api/health`, `GET /api/measurement-types` (rule data), the `/api/auth/*` sign-in calls except sign-out.
 - **Every `/api/elders/{id}/...` route** needs `Authorization: Bearer <accessToken>` **and** an access row for that elder (Owner for now). No or invalid/expired/revoked token: **401** (`WWW-Authenticate: Bearer`). Valid token but no access to that elder: **403**, the same body for an elder that exists and one that does not (no 404 leak).
 - Phone numbers are Turkish mobile numbers, accepted as `+90 555 000 00 00`, `0555 000 00 00`, `555 000 00 00` and normalised to E.164 (`+905550000000`). Anything else: 400 on `errors.phone`.
 
-### POST /api/auth/request-code
+### POST /api/auth/google
+Body `{ "idToken": "<Google ID token>" }`. The app gets the token with Google Sign-In using the **WEB** OAuth client id as `serverClientId` (config `Auth:Google:ClientIds`, currently `26892628693-n99cajbggvkbfkb096kol0pv3pqgv2e7.apps.googleusercontent.com`; the Android client id is not an accepted audience). The server checks the RS256 signature against Google's keys (OpenID configuration, cached), issuer `accounts.google.com` or `https://accounts.google.com`, audience, expiry (1 minute skew) and `email_verified=true`. 200: same body as verify-code below. The user is found by Google `sub`; a first sign-in whose verified e-mail equals an existing e-mail-code user's e-mail signs into that user and links the `sub`; an e-mail already linked to a different Google account is refused (401). Errors: 400 `errors.idToken` (missing or over 4096 characters); **401** "Google ile giriş doğrulanamadı." for any invalid token (one answer for every reason); 429 (per client IP, `Auth:VerifyAttemptsPerIpPerHour`); **503** "Google ile giriş henüz yapılandırılmadı." while `Auth:Google:ClientIds` is empty.
+### POST /api/auth/email/request-code
+Body `{ "email": "ayse@example.com" }` (trimmed, lower-cased; 400 on `errors.email` "Geçerli bir e-posta adresi girin." when invalid). 200 `{ "expiresInSeconds": 300, "resendAfterSeconds": 30 }`, the same whether or not the address has an account; **the code is never in the response**. The e-mail (AWS SES, or the API log in Development) reads "360human giriş kodunuz: 123456 (5 dakika geçerli). Bu kodu siz istemediyseniz bu e-postayı yok sayın." Same rules and limits as the phone code, per address (30 s resend, `Auth:CodesPerPhonePerHour` per hour, 20 per IP per hour; 429 with `Retry-After`). **503** "E-posta ile giriş henüz yapılandırılmadı." when no sender is configured (`Auth:Email:From` empty outside Development); 503 "Kod şu anda gönderilemiyor." when SES refuses.
+### POST /api/auth/email/verify-code
+Body `{ "email": "...", "code": "123456" }`. Same rules as the phone verify-code (6 digits, 5 minutes, 5 tries, 10 failures per address per hour across codes, 60 verifies per IP per hour, one answer "Kod hatalı." for a wrong code or no code). 200: same body as verify-code below. A first sign-in creates the user; the same address (or a Google account with that verified e-mail) is always the same user.
+### POST /api/auth/request-code  (development only)
+**Phone plus code is development only:** on in Development, or with `Auth:PhoneSignIn:Enabled=true`; otherwise both phone endpoints answer **404**.
 Body `{ "phone": "0555 000 00 00" }`. 200 `{ "expiresInSeconds": 300, "resendAfterSeconds": 30 }`. The answer is the same whether or not the number has an account; **the code is never in the response**. No SMS provider yet: in Development (or `Auth:LogCodes=true`) the API writes `Sign-in code for +90...: 123456` to its log; elsewhere the call is 503 and no code is created.
 Limits: one code per phone per 30 s (`Auth:ResendCooldownSeconds`), 5 per phone per hour (`Auth:CodesPerPhonePerHour`), 20 per client IP per hour (`Auth:CodeRequestsPerIpPerHour`); all 429 with `Retry-After`. Per phone, the code count and the failure cap below are read from the `sign_in_codes` table, so they survive a restart; the per-IP counters are in memory (per process). Every POST under `/api/auth` also has its own per-IP bucket of **20 requests per minute** (`RateLimiting:AuthPostPermitLimit` per `RateLimiting:WindowSeconds`, defaults 20 and 60), separate from the general 60 per minute POST limit; over it: 429 with `Retry-After`. Ten failed verifies per phone per hour across all its codes (`Auth:FailedVerifiesPerPhonePerHour`) also block new codes and verifying for that phone (429) until the oldest of those codes is an hour old, so asking for a new code does not reset the guesses.
 ### POST /api/auth/verify-code
@@ -32,24 +39,71 @@ Body `{ "phone": "...", "code": "123456" }`. The code is 6 digits, valid 5 minut
 ```json
 { "accessToken": "h360_...", "accessExpiresAt": "2026-12-16T10:15:00Z",
   "refreshToken": "h360_...", "refreshExpiresAt": "2027-01-15T10:00:00Z",
-  "user": { "id": 7, "phoneNumber": "+905550000000" } }
+  "user": { "id": 7, "fullName": null, "email": null, "phone": "+905550000000", "phoneVerified": true, "profileComplete": false } }
 ```
+`user` (also in the Google and e-mail answers, and refresh) has `id`, `fullName` (null until the profile is saved), `email` (null for phone users), `phone` (the profile phone, else a verified sign-in phone, else null), `phoneVerified` (true only for a sign-in phone; the profile phone is unverified contact data and is never used to sign in), `profileComplete` (name and phone saved). The former `phoneNumber` field is gone.
 A first sign-in creates the user. Wrong, expired, locked or missing code: 400 on `errors.code` with a Turkish message ("Kod hatalı.", "Kodun süresi doldu, yeni kod isteyin.", "Çok fazla hatalı deneme. Yeni kod isteyin.".) A phone with no code gets the same "Kod hatalı." as a wrong code. Verify tries are limited to 60 per client IP per hour (429).
 ### POST /api/auth/refresh
 Body `{ "refreshToken": "h360_..." }`. 200 same shape as verify-code, with a **new access and a new refresh token**; the old refresh token stops working. Access token lifetime 15 minutes, refresh token 30 days (restarts on each refresh). Presenting an already-rotated refresh token more than 30 s after the rotation revokes the whole session (copied-token detection); within those 30 s it is only refused with 401 and the session stays (a retry after a lost response, or a parallel refresh: only one of two parallel refreshes succeeds, the other gets 401). A session also ends 120 days after sign-in, however often it is refreshed. Unknown, expired or revoked: 401. Ended sessions and expired codes are deleted after a retention period (30 and 7 days).
 ### POST /api/auth/sign-out
 Needs the bearer token. Revokes that session (both tokens). 204; repeating it with a revoked token is 401.
 ### GET /api/me
-Needs the bearer token. 200 `{ "user": { "id": 7, "phoneNumber": "+905550000000" }, "elders": [ { "id": 1, "fullName": "Ayşe Demir", "role": "Owner" } ] }`. A new number has an empty list until elders can be created (P3).
+Needs the bearer token. 200 `{ "id": 7, "fullName": "Ayşe Demir", "email": "ayse@example.com", "phone": "+905321234567", "phoneVerified": false, "profileComplete": true, "elders": [ { "id": 1, "fullName": "Ayşe Demir", "role": "Owner" } ] }` (flat; the former `user` wrapper is gone). A new user has an empty list until it creates an elder (`POST /api/elders`).
+### PUT /api/me/profile
+Needs the bearer token. Body `{ "fullName": "Ayşe Demir", "phone": "0532 123 45 67" }`, both required. Name: spaces collapsed, 2 to 100 characters, no control characters (400 `errors.fullName`). Phone: a Turkish mobile number as for sign-in, normalised to E.164 (400 `errors.phone`; "Telefon numarası gerekli." when empty). 200 the `user` object above with `profileComplete: true` and `phoneVerified: false`.
 ### Demo data
-Demo mode seeds the user `+905550000000` with Owner access to elder 1. The web PoC in `wwwroot` sends no token and therefore gets 401 from the elder endpoints; the Android app is the client.
+Production should run with `Demo:Seed=false` once real sign-in works (the founder decides when). Demo mode seeds the user `+905550000000` with Owner access to elder 1. The web PoC in `wwwroot` sends no token and therefore gets 401 from the elder endpoints; the Android app is the client.
 
 ## GET /api/elders/{id}
 200:
 ```json
 { "id": 1, "fullName": "Ayşe Demir", "birthDate": "1948-03-12", "age": 78 }
 ```
+`birthDate` and `age` are **omitted** when unknown (an elder created without a birth year); `birthYear` is present when known. With only a birth year, `age` is `currentYear - birthYear`.
 401 without a valid token, 403 without access to this elder (see Authentication). 404 if the elder is gone while access exists (ProblemDetails).
+
+## POST /api/elders (P3)
+Needs a bearer token only. Body: `{ "displayName": "Hasan Kaya", "birthYear": 1945 }` (`birthYear` optional, 1900..current year). The caller becomes Owner.
+- 201 + `Location: /api/elders/{id}` + `{ "id": 5, "displayName": "Hasan Kaya", "birthYear": 1945, "role": "Owner", "consentStatus": "None" }`.
+- 400 on `errors.displayName` ("Ad yazılmalıdır.", max 200 chars) or `errors.birthYear`. 401 without a token.
+- A new elder has **no consent**: writing measurements returns 409 until consent is recorded (see below).
+
+## GET /api/elders (P3)
+Bearer token. 200 - array of only the elders the caller has access to, ordered by id:
+`[ { "id": 1, "displayName": "Ayşe Demir", "birthYear": 1948, "role": "Owner", "consentStatus": "Active" } ]`
+`consentStatus`: `None` (no consent record), `Active` (active consents together cover both `health-data-processing` and `transfer-abroad`), `Withdrawn` (records exist but do not cover both any more). `birthYear` is `null` when unknown.
+
+## PATCH /api/elders/{id} (P3)
+Body `{ "displayName": "Hasan Amca" }`. 200 - same shape as `GET /api/elders/{id}`. 400 on `errors.displayName`; 401/403 as for every elder route.
+
+## GET /api/notices/current (P3)
+**Public** (no token, no personal data). 200:
+```json
+{ "version": "2026-12-taslak-1", "hash": "<sha256 hex of text>", "text": "TASLAK - ... aydınlatma metni ...", "isDraft": true }
+```
+The text is a **draft pending legal review**. Show it to the elder in full. A consent must send back this `version` and `hash`.
+
+## POST /api/elders/{id}/consents (P3)
+Body:
+```json
+{ "subject": "Elder", "noticeVersion": "2026-12-taslak-1", "noticeHash": "<hash>", "noticeAcknowledged": true,
+  "purposes": ["health-data-processing", "transfer-abroad"],
+  "representativeName": null, "representativeRelation": null, "attestationConfirmed": null }
+```
+- `subject`: `Elder` (the elder confirms on the same phone, handover flow) or `LegalRepresentative`. For `LegalRepresentative`, `representativeName` (max 100), `representativeRelation` (max 50) and `attestationConfirmed: true` (the user attests to being the legal representative) are required; they are ignored for `Elder`.
+- `purposes`: any of `health-data-processing`, `transfer-abroad`. Writing measurements needs both to be covered by active consents.
+- `noticeVersion`/`noticeHash` must equal the current notice and `noticeAcknowledged` must be true, else 400 (`errors.noticeVersion`: re-fetch and re-show the notice).
+- 201 + `Location` + `{ "id": 3, "elderId": 5, "subject": "Elder", "representativeName": null*, "representativeRelation": null*, "attestationConfirmed": false, "noticeVersion": "...", "noticeHash": "...", "purposes": ["health-data-processing","transfer-abroad"], "status": "Active", "givenAt": "2026-12-16T09:00:00Z", "givenByUserId": 7 }` (*omitted when null; `withdrawnAt` appears after withdrawal). No IP address is stored.
+- 400 validation (keys `subject`, `purposes`, `noticeVersion`, `noticeAcknowledged`, `representativeName`, `representativeRelation`, `attestationConfirmed`). 401/403 as for every elder route.
+
+## GET /api/elders/{id}/consents (P3)
+200 - array of all consent records of the elder (any status), newest first, same shape as above.
+
+## POST /api/elders/{id}/consents/{consentId}/withdraw (P3)
+No body. 200 - the record with `"status": "Withdrawn"` and `withdrawnAt`. Idempotent (a second call returns the record unchanged). The record is kept; consents are append-only (no edit or delete route). 404 if the consent does not belong to this elder.
+
+## Consent gate on writes (P3)
+`POST /api/elders/{id}/measurements` returns **409** ProblemDetails (`title` "Rıza gerekli", `detail` "Önce kişinin açık rızası alınmalı.") when the elder has no active consent covering both purposes, before body validation. Withdrawal applies at once. Reads (`GET .../measurements`) stay allowed to the Owner.
 
 ## GET /api/measurement-types
 200 — array, in this order:
@@ -131,6 +185,6 @@ Body:
 
 ## Seed data (development)
 Only seeded in Development, or when `Demo:Seed=true` (also in Production with `Database:AllowInMemory=true`); otherwise the in-memory database starts empty and every `/api/elders/1` call is 404.
-Elder id 1 "Ayşe Demir", born 1948-03-12. Plus ~14 sample measurements spread over the last 7 days across all four types, a few out of range, so the history screen is not empty during the demo.
+Elder id 1 "Ayşe Demir", born 1948-03-12, with one seeded (demo) Elder consent so writing works. Plus ~14 sample measurements spread over the last 7 days across all four types, a few out of range, so the history screen is not empty during the demo.
 
 Ranges are PoC placeholders, not medical advice; must be reviewed by a physician before real use.

@@ -57,6 +57,10 @@ public static class MauiProgram
 			return session;
 		});
 
+		// The list of people and the selected one (P3); the choice is remembered in the secure session store.
+		builder.Services.AddSingleton(sp => new ElderDirectory(
+			sp.GetRequiredService<IHumanApi>(), sp.GetRequiredService<SessionService>(), sp.GetRequiredService<IMessenger>(), sp.GetRequiredService<ITokenStore>()));
+
 		// View models and pages are transient: Shell creates one page per tab, and the page gets its own view model.
 		// Nothing outlives a page, and shared state lives in SessionService.
 		builder.Services.AddTransient<AddMeasurementViewModel>();
@@ -72,20 +76,28 @@ public static class MauiProgram
 #endif
 
 		builder.Services.AddTransient<TodayViewModel>();
-		builder.Services.AddTransient<SignInViewModel>(sp => new SignInViewModel(
-			sp.GetRequiredService<IHumanApi>(), sp.GetRequiredService<SessionService>(), sp.GetRequiredService<TimeProvider>()));
+		builder.Services.AddTransient<PeopleViewModel>();
+		builder.Services.AddTransient<PersonDetailViewModel>();
+		builder.Services.AddTransient<ConsentFlowViewModel>();
+		builder.Services.AddSingleton<IGoogleSignIn, GoogleSignIn>();
+		builder.Services.AddTransient<AccountSignInViewModel>();
+		builder.Services.AddTransient<ProfileViewModel>();
 		builder.Services.AddTransient(sp => new SettingsViewModel(async name =>
 		{
 			await using var stream = await FileSystem.OpenAppPackageFileAsync(name);
 			using var reader = new StreamReader(stream);
 			return await reader.ReadToEndAsync();
-		}, sp.GetRequiredService<SessionService>()));
+		}, sp.GetRequiredService<SessionService>(), sp.GetRequiredService<PeopleViewModel>()));
 
 		builder.Services.AddTransient<TodayPage>();
 		builder.Services.AddTransient<SettingsPage>();
-		builder.Services.AddTransient<SignInPage>();
+		builder.Services.AddTransient<AccountSignInPage>();
+		builder.Services.AddTransient<ProfilePage>();
+		builder.Services.AddTransient<AccountNoticePage>();
 		builder.Services.AddTransient<AddMeasurementPage>();
 		builder.Services.AddTransient<HistoryPage>();
+		builder.Services.AddTransient<ConsentFlowPage>();
+		builder.Services.AddTransient<PersonDetailPage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();

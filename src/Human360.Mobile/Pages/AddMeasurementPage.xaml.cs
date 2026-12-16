@@ -1,4 +1,5 @@
 using Human360.Mobile.Core.ViewModels;
+using Human360.Mobile.Services;
 
 namespace Human360.Mobile.Pages;
 
@@ -30,6 +31,8 @@ public partial class AddMeasurementPage : ContentPage
 		// Subscribe only while the page is on screen, so a hidden tab never reacts to focus requests.
 		ViewModel.ErrorFieldFocusRequested -= OnErrorFieldFocusRequested;
 		ViewModel.ErrorFieldFocusRequested += OnErrorFieldFocusRequested;
+		ViewModel.ConsentFlowRequested -= OnConsentFlowRequested;
+		ViewModel.ConsentFlowRequested += OnConsentFlowRequested;
 		// Shell keeps tab pages alive, so the previous scroll offset would survive; always open at the top.
 		Dispatcher.Dispatch(() => FormScroll.ScrollToAsync(0, 0, false));
 		ViewModel.LoadCommand.Execute(null);
@@ -39,7 +42,13 @@ public partial class AddMeasurementPage : ContentPage
 	protected override void OnDisappearing()
 	{
 		ViewModel.ErrorFieldFocusRequested -= OnErrorFieldFocusRequested;
+		ViewModel.ConsentFlowRequested -= OnConsentFlowRequested;
 		base.OnDisappearing();
+	}
+
+	private async void OnConsentFlowRequested(object? sender, (int ElderId, string ElderName) e)
+	{
+		if (await Flows.GiveConsentAsync(e.ElderId, e.ElderName)) ViewModel.ConsentGiven();
 	}
 
 	/// <summary>After a failed save: scroll to the first field with an error and move screen-reader focus there.</summary>

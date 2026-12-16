@@ -1,6 +1,7 @@
 using System.Data;
 using System.Data.Common;
 using System.Reflection;
+using Amazon.SimpleEmailV2;
 using Human360.Application.Abstractions;
 using Human360.Application.Auth;
 using Human360.Infrastructure.Persistence;
@@ -55,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<ISignInCodeRepository, SignInCodeRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IElderAccessRepository, ElderAccessRepository>();
+        services.AddScoped<IConsentRepository, ConsentRepository>();
 
         var authOptions = CreateAuthOptions(configuration, isDevelopment);
         var logCodes = ConfigBool(configuration, "Auth:LogCodes", isDevelopment);
@@ -62,6 +64,21 @@ public static class DependencyInjection
         // No SMS provider yet. Development (or Auth:LogCodes=true with the production opt-in) writes the code to the API log; elsewhere no code is created.
         if (logCodes) services.AddSingleton<ICodeSender, LoggingCodeSender>();
         else services.AddSingleton<ICodeSender, UnconfiguredCodeSender>();
+
+        // Google sign-in: the keys come from Google's OpenID configuration (cached); tests replace IGoogleSigningKeyProvider.
+        services.AddSingleton<IGoogleSigningKeyProvider, GoogleOpenIdKeyProvider>();
+        services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
+
+        // E-mail codes: SES when Auth:Email:From is set; in Development the log; otherwise unconfigured (503).
+        var emailFrom = configuration["Auth:Email:From"];
+        if (!string.IsNullOrWhiteSpace(emailFrom))
+        {
+            services.AddSingleton<IAmazonSimpleEmailServiceV2>(_ => new AmazonSimpleEmailServiceV2Client());
+            services.AddSingleton<IEmailCodeSender>(sp => new SesEmailCodeSender(
+                sp.GetRequiredService<IAmazonSimpleEmailServiceV2>(), emailFrom.Trim(), sp.GetRequiredService<ILogger<SesEmailCodeSender>>()));
+        }
+        else if (isDevelopment && logCodes) services.AddSingleton<IEmailCodeSender, LoggingEmailCodeSender>();
+        else services.AddSingleton<IEmailCodeSender, UnconfiguredEmailCodeSender>();
         services.AddSingleton(new AuthStartupInfo(logCodes, string.IsNullOrWhiteSpace(configuration["Auth:CodePepper"]), isDevelopment));
         return services;
     }
@@ -87,9 +104,16 @@ public static class DependencyInjection
         }
         if (string.IsNullOrWhiteSpace(pepper))
             pepper = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        var googleClientIds = configuration.GetSection("Auth:Google:ClientIds").GetChildren()
+            .Select(c => c.Value?.Trim()).Where(v => !string.IsNullOrEmpty(v)).Select(v => v!).Distinct().ToList();
+        // A single comma-separated value also works (environment variables: AUTH__GOOGLE__CLIENTIDS__0 is the list form).
+        if (googleClientIds.Count == 0 && !string.IsNullOrWhiteSpace(configuration["Auth:Google:ClientIds"]))
+            googleClientIds = configuration["Auth:Google:ClientIds"]!.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
         var defaults = new AuthOptions { CodePepper = pepper };
         return defaults with
         {
+            GoogleClientIds = googleClientIds,
+            PhoneSignInEnabled = PhoneSignInEnabled(configuration, isDevelopment),
             ResendCooldown = TimeSpan.FromSeconds(ConfigInt(configuration, "Auth:ResendCooldownSeconds", (int)defaults.ResendCooldown.TotalSeconds)),
             CodesPerPhonePerHour = ConfigInt(configuration, "Auth:CodesPerPhonePerHour", defaults.CodesPerPhonePerHour),
             FailedVerifiesPerPhonePerHour = ConfigInt(configuration, "Auth:FailedVerifiesPerPhonePerHour", defaults.FailedVerifiesPerPhonePerHour),
@@ -97,6 +121,10 @@ public static class DependencyInjection
             VerifyAttemptsPerIpPerHour = ConfigInt(configuration, "Auth:VerifyAttemptsPerIpPerHour", defaults.VerifyAttemptsPerIpPerHour),
         };
     }
+
+    /// <summary>Phone+code sign-in is for development: on in Development, or with <c>Auth:PhoneSignIn:Enabled=true</c>.</summary>
+    public static bool PhoneSignInEnabled(IConfiguration configuration, bool isDevelopment) =>
+        ConfigBool(configuration, "Auth:PhoneSignIn:Enabled", isDevelopment);
 
     private static int ConfigInt(IConfiguration c, string key, int fallback) =>
         int.TryParse(c[key], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : fallback;

@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Human360.Application.Abstractions;
 using Human360.Application.Auth;
@@ -599,6 +599,7 @@ public class StartupConfigurationTests
     private static IEnumerable<(string, string)> BaseSettings() =>
     [
         ("ConnectionStrings:Human360", "Host=localhost;Database=human360_test;Username=test"),
+        ("Auth:PhoneSignIn:Enabled", "true"),
         ("ConnectionStrings:Human360Password", ""),
         ("Database:AllowInMemory", "true"),
         ("Database:StartupTimeoutSeconds", "0"),

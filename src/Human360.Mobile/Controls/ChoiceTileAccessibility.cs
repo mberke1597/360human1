@@ -87,7 +87,7 @@ internal static class ChoiceTileAccessibility
 
 			info.ClassName = "android.widget.RadioButton";
 			info.Checkable = true;
-			info.Checked = tile.IsSelected;
+			info.Checked = tile.IsSelected ? 1 : 0; // AndroidX Core 1.1x: tri-state int (0 unchecked, 1 checked)
 			info.Clickable = true;
 			info.ScreenReaderFocusable = true;
 			info.ContentDescription = tile.Text;

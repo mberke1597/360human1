@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Human360.Mobile.Core.Api;
+using Human360.Mobile.Core.Auth;
 using Human360.Mobile.Core.Session;
 
 namespace Human360.Mobile.Core.ViewModels;
@@ -16,63 +17,65 @@ public sealed partial class CodeBox : ObservableObject
     public partial bool IsActive { get; set; }
 }
 
-public enum SignInStep
+public enum AccountSignInStep
 {
-    /// <summary>"Hesabınızı oluşturalım": phone number.</summary>
-    Phone,
-    /// <summary>"Kodu yazın": the six digits.</summary>
+    /// <summary>"Nasıl giriş yapmak istersiniz?": Google or an e-mail address.</summary>
+    Choose,
+    /// <summary>"Kodu yazın": six digits sent to the e-mail address.</summary>
     Code,
 }
 
 /// <summary>
-/// The two sign-in screens (design "2 · Giriş" and "3 · Kodu girin"), phone number only. No password: the server sends
-/// a one-time code (in Development it is written to the API log). The code is checked by the server; a wrong, expired or
-/// locked code comes back as a Turkish message that is shown as is.
+/// The real sign-in (D73, D75): "Giriş" with Google or e-mail, then "Kodu yazın" for the e-mail code. No password.
+/// The phone-plus-code screen (<see cref="SignInViewModel"/>) stays for Debug builds only.
 /// </summary>
-public sealed partial class SignInViewModel : ObservableObject
+public sealed partial class AccountSignInViewModel : ObservableObject
 {
     public const int CodeLength = 6;
+    public const string NoGoogleAccountMessage = "Bu telefonda Google hesabı bulunamadı. E-posta ile devam edebilirsiniz.";
+    public const string GoogleFailedMessage = "Google ile giriş yapılamadı. Tekrar deneyin ya da e-posta ile devam edin.";
+    public const string InvalidEmailMessage = "Geçerli bir e-posta adresi girin.";
+    public const string UnreachableMessage = "Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.";
+    public const string PrivacyNote = "Hesap, ölçümlerin yalnızca size ve izin verdiğiniz yakınlarınıza görünmesi için gerekli. Şifreniz bize gelmez.";
+    public const string NoticeLinkText = "Hesap aydınlatma metni";
+    public const string NoticePlaceholder = "Hesap aydınlatma metni hazırlanıyor.";
 
     private readonly IHumanApi _api;
     private readonly SessionService _session;
+    private readonly IGoogleSignIn _google;
     private readonly TimeProvider _time;
     private DateTimeOffset _resendAvailableAt;
     private bool _busy;
 
-    /// <summary>Shown when the API cannot be reached, so the user knows to check the internet connection.</summary>
-    public const string UnreachableMessage = "Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.";
-
-    public SignInViewModel(IHumanApi api, SessionService session, TimeProvider? time = null)
+    public AccountSignInViewModel(IHumanApi api, SessionService session, IGoogleSignIn google, TimeProvider? time = null)
     {
         _api = api;
         _session = session;
+        _google = google;
         _time = time ?? TimeProvider.System;
         for (var i = 0; i < CodeLength; i++) CodeBoxes.Add(new CodeBox());
         RefreshBoxes();
     }
 
-    public string Title => IsCodeStep ? "Kodu yazın" : "Hesabınızı oluşturalım";
+    public string Title => IsCodeStep ? "Kodu yazın" : "Nasıl giriş yapmak istersiniz?";
 
     public string Subtitle => IsCodeStep
-        ? $"{PhoneInput.Trim()} numarasına {CodeLength} haneli bir kod gönderdik."
-        : $"Şifre yok. Size {CodeLength} haneli bir kod göndereceğiz, onu yazmanız yeterli.";
-
-    public const string PrivacyNote = "Hesap, ölçümlerin yalnızca size ve sizin izin verdiğiniz yakınlarınıza görünmesi için gerekli.";
+        ? $"{Email.Trim()} adresine {CodeLength} haneli bir kod gönderdik."
+        : "Şifre yok. Google hesabınızla tek dokunuşta ya da e-postanıza gelen kodla girin.";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPhoneStep), nameof(IsCodeStep), nameof(Title), nameof(Subtitle))]
-    public partial SignInStep Step { get; set; }
+    [NotifyPropertyChangedFor(nameof(IsChooseStep), nameof(IsCodeStep), nameof(Title), nameof(Subtitle))]
+    public partial AccountSignInStep Step { get; set; }
 
-    public bool IsPhoneStep => Step == SignInStep.Phone;
+    public bool IsChooseStep => Step == AccountSignInStep.Choose;
 
-    public bool IsCodeStep => Step == SignInStep.Code;
+    public bool IsCodeStep => Step == AccountSignInStep.Code;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSendCode), nameof(Subtitle))]
     [NotifyCanExecuteChangedFor(nameof(SendCodeCommand))]
-    public partial string PhoneInput { get; set; } = string.Empty;
+    public partial string Email { get; set; } = string.Empty;
 
-    /// <summary>The digits typed so far (at most <see cref="CodeLength"/>).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanVerify), nameof(CodeAccessibleText))]
     [NotifyCanExecuteChangedFor(nameof(VerifyCommand))]
@@ -80,43 +83,73 @@ public sealed partial class SignInViewModel : ObservableObject
 
     public ObservableCollection<CodeBox> CodeBoxes { get; } = [];
 
-    /// <summary>For TalkBack: how many digits are in, never the digits themselves read out of context.</summary>
     public string CodeAccessibleText => $"Doğrulama kodu, {Digits.Length} / {CodeLength} hane girildi";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSendCode), nameof(CanVerify), nameof(IsNotBusy))]
-    [NotifyCanExecuteChangedFor(nameof(SendCodeCommand), nameof(VerifyCommand))]
+    [NotifyPropertyChangedFor(nameof(CanSendCode), nameof(CanVerify), nameof(CanGoogle), nameof(IsNotBusy))]
+    [NotifyCanExecuteChangedFor(nameof(SendCodeCommand), nameof(VerifyCommand), nameof(GoogleSignInCommand))]
     public partial bool IsBusy { get; set; }
 
     public bool IsNotBusy => !IsBusy;
 
-    /// <summary>Turkish message of the last failed step; null otherwise.</summary>
     [ObservableProperty]
     public partial string? ErrorMessage { get; set; }
 
-    /// <summary>"Yeniden gönder" while the wait is over, else "Yeniden gönder · 0:42".</summary>
     [ObservableProperty]
     public partial string ResendText { get; set; } = "Yeniden gönder";
 
     [ObservableProperty]
     public partial bool CanResend { get; set; } = true;
 
-    public bool CanSendCode => !IsBusy && !string.IsNullOrWhiteSpace(PhoneInput);
+    public bool CanGoogle => !IsBusy;
+
+    public bool CanSendCode => !IsBusy && !string.IsNullOrWhiteSpace(Email);
 
     public bool CanVerify => !IsBusy && Digits.Length == CodeLength;
 
-    /// <summary>Asks the server for a code and shows the code screen. Also the "Yeniden gönder" action.</summary>
-    [RelayCommand(CanExecute = nameof(CanSendCode))]
-    private async Task SendCodeAsync()
+    /// <summary>"Google ile devam et". Cancel does nothing; the app switches screens when the session says signed in.</summary>
+    [RelayCommand(CanExecute = nameof(CanGoogle))]
+    private async Task GoogleSignInAsync()
     {
         if (_busy) return;
         await RunAsync(async ct =>
         {
-            var info = await _api.RequestCodeAsync(PhoneInput.Trim(), ct);
+            var result = await _google.GetIdTokenAsync(ct);
+            switch (result.Outcome)
+            {
+                case GoogleSignInOutcome.Cancelled:
+                    return;
+                case GoogleSignInOutcome.NoAccount:
+                    ErrorMessage = NoGoogleAccountMessage;
+                    return;
+                case GoogleSignInOutcome.Success when !string.IsNullOrEmpty(result.IdToken):
+                    var tokens = await _api.SignInWithGoogleAsync(result.IdToken, ct);
+                    await _session.CompleteSignInAsync(tokens, ct, SignInMethod.Google, result.DisplayName);
+                    return;
+                default:
+                    ErrorMessage = GoogleFailedMessage;
+                    return;
+            }
+        });
+    }
+
+    /// <summary>"E-postama kod gönder", also "Yeniden gönder".</summary>
+    [RelayCommand(CanExecute = nameof(CanSendCode))]
+    private async Task SendCodeAsync()
+    {
+        if (_busy) return;
+        if (!LooksLikeEmail(Email))
+        {
+            ErrorMessage = InvalidEmailMessage;
+            return;
+        }
+        await RunAsync(async ct =>
+        {
+            var info = await _api.RequestEmailCodeAsync(Email.Trim(), ct);
             _resendAvailableAt = _time.GetUtcNow().AddSeconds(info.ResendAfterSeconds);
             Digits = string.Empty;
             RefreshBoxes();
-            Step = SignInStep.Code;
+            Step = AccountSignInStep.Code;
             Tick();
         });
     }
@@ -139,7 +172,6 @@ public sealed partial class SignInViewModel : ObservableObject
         RefreshBoxes();
     }
 
-    /// <summary>"Devam et": checks the code with the server and signs in. The app switches screens when the session says signed in.</summary>
     [RelayCommand(CanExecute = nameof(CanVerify))]
     private async Task VerifyAsync()
     {
@@ -148,35 +180,43 @@ public sealed partial class SignInViewModel : ObservableObject
         {
             try
             {
-                var tokens = await _api.VerifyCodeAsync(PhoneInput.Trim(), Digits, ct);
-                await _session.CompleteSignInAsync(tokens, ct);
+                var tokens = await _api.VerifyEmailCodeAsync(Email.Trim(), Digits, ct);
+                await _session.CompleteSignInAsync(tokens, ct, SignInMethod.Email);
             }
             catch (ApiValidationException)
             {
-                Digits = string.Empty; // a wrong code is retyped from the start
+                Digits = string.Empty;
                 RefreshBoxes();
                 throw;
             }
         });
     }
 
-    /// <summary>Back arrow on the code screen: returns to the phone number.</summary>
+    /// <summary>Back arrow on the code screen: returns to the e-mail field.</summary>
     [RelayCommand]
     private void Back()
     {
         if (IsBusy) return;
-        Step = SignInStep.Phone;
+        Step = AccountSignInStep.Choose;
         Digits = string.Empty;
         ErrorMessage = null;
         RefreshBoxes();
     }
 
-    /// <summary>Called once a second by the page while the code screen shows: updates the resend countdown.</summary>
+    /// <summary>Once a second while the code screen shows.</summary>
     public void Tick()
     {
         var left = (int)Math.Ceiling((_resendAvailableAt - _time.GetUtcNow()).TotalSeconds);
         CanResend = left <= 0;
         ResendText = left <= 0 ? "Yeniden gönder" : $"Yeniden gönder · {left / 60}:{left % 60:00}";
+    }
+
+    internal static bool LooksLikeEmail(string? value)
+    {
+        var v = value?.Trim();
+        if (string.IsNullOrEmpty(v) || v.Length > 254 || v.Any(char.IsWhiteSpace)) return false;
+        var at = v.IndexOf('@');
+        return at > 0 && at == v.LastIndexOf('@') && v.IndexOf('.', at) > at + 1 && !v.EndsWith('.');
     }
 
     private async Task RunAsync(Func<CancellationToken, Task> work)
@@ -209,7 +249,8 @@ public sealed partial class SignInViewModel : ObservableObject
 
     private static string? FirstFieldError(ApiValidationException ex) =>
         ex.Errors.TryGetValue("code", out var code) && code.Length > 0 ? code[0]
-        : ex.Errors.TryGetValue("phone", out var phone) && phone.Length > 0 ? phone[0]
+        : ex.Errors.TryGetValue("email", out var email) && email.Length > 0 ? email[0]
+        : ex.Errors.TryGetValue("idToken", out var token) && token.Length > 0 ? token[0]
         : null;
 
     private void RefreshBoxes()

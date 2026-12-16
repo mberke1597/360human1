@@ -49,3 +49,21 @@ public sealed class ApiRateLimitedException() : HumanApiException("Çok fazla is
 
 /// <summary>A 5xx other than a 503 on a save: the server failed. A save's outcome is unknown, so the retry reuses its clientId.</summary>
 public sealed class ApiServerErrorException() : HumanApiException("Sunucuda bir hata oluştu, tekrar deneyin.");
+
+/// <summary>
+/// 409 "Rıza gerekli" on POST measurements: the elder has no active consent covering both purposes.
+/// The app opens the consent flow for that elder (the readings are not saved).
+/// </summary>
+public sealed class ApiConsentRequiredException() : HumanApiException(Text)
+{
+    public const string Text = "Önce kişinin açık rızası alınmalı.";
+}
+
+/// <summary>
+/// 401 or 503 from a sign-in call (Google, e-mail): the server's Turkish detail is the message ("Google ile giriş
+/// doğrulanamadı.", "E-posta ile giriş henüz yapılandırılmadı."). Not a session that ended.
+/// </summary>
+public sealed class ApiSignInException(string message, bool notConfigured) : HumanApiException(message)
+{
+    public bool NotConfigured { get; } = notConfigured;
+}

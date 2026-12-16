@@ -10,6 +10,10 @@ public sealed record AuthOptions
 {
     /// <summary>Secret mixed into the hash of sign-in codes (6 digits are otherwise brute-forceable from a leaked table).</summary>
     public required string CodePepper { get; init; }
+    /// <summary>Accepted audiences of Google ID tokens (the WEB client id the app uses as serverClientId). Empty = Google sign-in is not configured (503).</summary>
+    public IReadOnlyList<string> GoogleClientIds { get; init; } = [];
+    /// <summary>Phone+code sign-in (development only). When false the endpoints answer 404. Read by the API.</summary>
+    public bool PhoneSignInEnabled { get; init; } = true;
     public TimeSpan ResendCooldown { get; init; } = TimeSpan.FromSeconds(30);
     public int CodesPerPhonePerHour { get; init; } = 5;
 

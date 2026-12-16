@@ -2,7 +2,7 @@
 
 Status: **prepared, not executed** (16.12.2026). Waits for the founder's go-ahead. Nothing here creates anything until you run the scripts yourself.
 
-Scope: a **demo** server for the Android Debug app. **Demo data only** (see the KVKK note at the end). D35/D50/D60 still say no real data and no hosting before the Phase 2 gate; running this is a founder decision that deviates from "the API runs on the laptop" (D60) and should get a `decisions.md` entry when taken.
+Scope: a server for the Android app. Real health data needs the KVKK work described at the end of this page first.
 
 ## What gets built (region eu-central-1)
 

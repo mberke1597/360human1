@@ -135,10 +135,132 @@ internal sealed class FakeHumanApi : IHumanApi
         return MeFailure is { } f ? Task.FromException<Me>(f) : Task.FromResult(Me);
     }
 
+    public List<string> GoogleTokens { get; } = [];
+    public List<string> EmailCodeRequests { get; } = [];
+    public List<(string Email, string Code)> EmailVerifications { get; } = [];
+    public List<(string FullName, string Phone)> ProfileUpdates { get; } = [];
+    public Exception? GoogleFailure { get; set; }
+    public Exception? EmailRequestFailure { get; set; }
+    public Exception? EmailVerifyFailure { get; set; }
+    public Exception? ProfileFailure { get; set; }
+
+    public Task<AuthTokens> SignInWithGoogleAsync(string idToken, CancellationToken ct)
+    {
+        GoogleTokens.Add(idToken);
+        return GoogleFailure is { } f ? Task.FromException<AuthTokens>(f) : Task.FromResult(Tokens);
+    }
+
+    public Task<CodeRequestInfo> RequestEmailCodeAsync(string email, CancellationToken ct)
+    {
+        EmailCodeRequests.Add(email);
+        return EmailRequestFailure is { } f ? Task.FromException<CodeRequestInfo>(f) : Task.FromResult(new CodeRequestInfo(300, ResendAfterSeconds));
+    }
+
+    public Task<AuthTokens> VerifyEmailCodeAsync(string email, string code, CancellationToken ct)
+    {
+        EmailVerifications.Add((email, code));
+        return EmailVerifyFailure is { } f ? Task.FromException<AuthTokens>(f) : Task.FromResult(Tokens);
+    }
+
+    public Task<AuthUser> UpdateProfileAsync(string fullName, string phone, CancellationToken ct)
+    {
+        ProfileUpdates.Add((fullName, phone));
+        return ProfileFailure is { } f ? Task.FromException<AuthUser>(f)
+            : Task.FromResult(new AuthUser(7, fullName, null, phone, false, true));
+    }
+
     public Task SignOutAsync(CancellationToken ct)
     {
         SignOutCalls++;
         return SignOutFailure is { } f ? Task.FromException(f) : Task.CompletedTask;
+    }
+
+    // ---- elders and consents (P3) ----------------------------------------------------------
+
+    public List<ElderListItem> Elders { get; } = [new ElderListItem(1, "Ayşe Demir", 1948, "Owner", ElderConsentStatus.Active)];
+
+    public Notice Notice { get; set; } = new("2026-12-taslak-1", "abc123", "TASLAK - aydınlatma metni.", true);
+
+    public List<ConsentRecord> Consents { get; } = [];
+
+    public List<RecordConsentRequest> ConsentRequests { get; } = [];
+    public List<CreateElderRequest> CreateRequests { get; } = [];
+    public List<(int ElderId, string Name)> RenameRequests { get; } = [];
+    public List<(int ElderId, int ConsentId)> WithdrawRequests { get; } = [];
+    public int NoticeCalls { get; private set; }
+    public int EldersCalls { get; private set; }
+
+    public Exception? EldersFailure { get; set; }
+    public Exception? CreateFailure { get; set; }
+    public Exception? NoticeFailure { get; set; }
+    public Exception? ConsentFailure { get; set; }
+    public Exception? RenameFailure { get; set; }
+    public Exception? WithdrawFailure { get; set; }
+
+    public Task<IReadOnlyList<ElderListItem>> GetEldersAsync(CancellationToken ct)
+    {
+        EldersCalls++;
+        return EldersFailure is { } f ? Task.FromException<IReadOnlyList<ElderListItem>>(f)
+            : Task.FromResult<IReadOnlyList<ElderListItem>>(Elders.ToList());
+    }
+
+    public Task<ElderListItem> CreateElderAsync(CreateElderRequest request, CancellationToken ct)
+    {
+        CreateRequests.Add(request);
+        if (CreateFailure is { } f) return Task.FromException<ElderListItem>(f);
+        var created = new ElderListItem(Elders.Count == 0 ? 1 : Elders.Max(e => e.Id) + 1, request.DisplayName, request.BirthYear, "Owner", ElderConsentStatus.None);
+        Elders.Add(created);
+        return Task.FromResult(created);
+    }
+
+    public Task<Elder> RenameElderAsync(int elderId, string displayName, CancellationToken ct)
+    {
+        RenameRequests.Add((elderId, displayName));
+        if (RenameFailure is { } f) return Task.FromException<Elder>(f);
+        var i = Elders.FindIndex(e => e.Id == elderId);
+        if (i >= 0) Elders[i] = Elders[i] with { DisplayName = displayName };
+        return Task.FromResult(new Elder(elderId, displayName, null, null));
+    }
+
+    public Task<Notice> GetCurrentNoticeAsync(CancellationToken ct)
+    {
+        NoticeCalls++;
+        return NoticeFailure is { } f ? Task.FromException<Notice>(f) : Task.FromResult(Notice);
+    }
+
+    public Task<ConsentRecord> RecordConsentAsync(int elderId, RecordConsentRequest request, CancellationToken ct)
+    {
+        ConsentRequests.Add(request);
+        if (ConsentFailure is { } f) return Task.FromException<ConsentRecord>(f);
+        var record = new ConsentRecord(
+            Consents.Count + 1, elderId, request.Subject, request.RepresentativeName, request.RepresentativeRelation,
+            request.AttestationConfirmed ?? false, request.NoticeVersion, request.NoticeHash, request.Purposes,
+            ConsentRecordStatus.Active, TestData.UtcNow, null);
+        Consents.Add(record);
+        SetStatus(elderId);
+        return Task.FromResult(record);
+    }
+
+    public Task<IReadOnlyList<ConsentRecord>> GetConsentsAsync(int elderId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ConsentRecord>>(Consents.Where(c => c.ElderId == elderId).OrderByDescending(c => c.Id).ToList());
+
+    public Task<ConsentRecord> WithdrawConsentAsync(int elderId, int consentId, CancellationToken ct)
+    {
+        WithdrawRequests.Add((elderId, consentId));
+        if (WithdrawFailure is { } f) return Task.FromException<ConsentRecord>(f);
+        var i = Consents.FindIndex(c => c.Id == consentId);
+        Consents[i] = Consents[i] with { Status = ConsentRecordStatus.Withdrawn, WithdrawnAt = TestData.UtcNow };
+        SetStatus(elderId);
+        return Task.FromResult(Consents[i]);
+    }
+
+    private void SetStatus(int elderId)
+    {
+        var mine = Consents.Where(c => c.ElderId == elderId).ToList();
+        var status = mine.Any(c => c.Status == ConsentRecordStatus.Active) ? ElderConsentStatus.Active
+            : mine.Count > 0 ? ElderConsentStatus.Withdrawn : ElderConsentStatus.None;
+        var i = Elders.FindIndex(e => e.Id == elderId);
+        if (i >= 0) Elders[i] = Elders[i] with { ConsentStatus = status };
     }
 
     private Task<T> Respond<T>(Func<T> produce) =>
