@@ -9,6 +9,6 @@
     "build:pwa": "tsc -p ClientApp/pwa && tsc -p ClientApp/pwa/sw"
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   }
 }
