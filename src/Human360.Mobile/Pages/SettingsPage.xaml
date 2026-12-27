@@ -50,6 +50,7 @@
             <Label Text="Önemli not" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" SemanticProperties.HeadingLevel="Level1" />
             <Label Text="Bu bir teşhis değildir." Style="{StaticResource SectionLabel}" />
             <Label Text="{StaticResource DisclaimerText}" Style="{StaticResource BodyLabel}" />
+            <Label Text="Aralıklar genel örnek değerlerdir; kişiye özel değildir ve bir hekim tarafından belirlenmemiştir." Style="{StaticResource BodyLabel}" />
 
             <Label Text="Lisanslar" Style="{StaticResource SectionHeadingLabel}" Margin="0,8,0,0" SemanticProperties.HeadingLevel="Level1" />
             <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Licenses}">

@@ -98,14 +98,15 @@ public sealed class EldersConsentsTests : IDisposable
     }
 
     [Fact]
-    public async Task Notice_is_public_versioned_hashed_and_marked_draft()
+    public async Task Notice_is_public_versioned_hashed_and_has_no_placeholders()
     {
         var json = await _f.CreateClient().GetFromJsonAsync<JsonElement>("/api/notices/current");
         Assert.Equal(Notice.CurrentVersion, json.GetProperty("version").GetString());
         Assert.Equal(Notice.Hash, json.GetProperty("hash").GetString());
-        Assert.True(json.GetProperty("isDraft").GetBoolean());
+        Assert.False(json.GetProperty("isDraft").GetBoolean());
         var text = json.GetProperty("text").GetString()!;
-        Assert.Contains("TASLAK", text);
+        Assert.DoesNotContain("TASLAK", text);
+        Assert.DoesNotContain("[", text);
         Assert.Contains("Frankfurt", text);
         Assert.Contains("madde 11", text);
         Assert.Equal(64, Notice.Hash.Length);

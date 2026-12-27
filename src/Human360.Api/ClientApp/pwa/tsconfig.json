@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../wwwroot/app/js"
+  },
+  "include": ["./*.ts"],
+  "exclude": []
+}
