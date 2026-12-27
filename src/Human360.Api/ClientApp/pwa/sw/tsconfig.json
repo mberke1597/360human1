@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"],
+    "types": [],
+    "rootDir": ".",
+    "outDir": "../../../wwwroot/app"
+  },
+  "include": ["./*.ts"],
+  "exclude": []
+}

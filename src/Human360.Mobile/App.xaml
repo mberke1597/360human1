@@ -15,7 +15,7 @@
 
             <conv:HasValueConverter x:Key="HasValue" />
 
-            <x:String x:Key="DisclaimerText">Bu uygulama tanı koymaz; değerler yalnızca kayıt içindir. Aralıklar hekim onayı bekleyen örnek değerlerdir.</x:String>
+            <x:String x:Key="DisclaimerText">Bu uygulama tanı koymaz; değerler yalnızca kayıt içindir.</x:String>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

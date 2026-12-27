@@ -5,7 +5,8 @@
   "description": "360human PoC frontend: TypeScript compiled with plain tsc into wwwroot/js",
   "scripts": {
     "build:client": "tsc -p ClientApp",
-    "watch:client": "tsc -p ClientApp --watch"
+    "watch:client": "tsc -p ClientApp --watch",
+    "build:pwa": "tsc -p ClientApp/pwa && tsc -p ClientApp/pwa/sw"
   },
   "devDependencies": {
     "typescript": "^5.9.3"
